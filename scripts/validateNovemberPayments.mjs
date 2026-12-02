@@ -60,6 +60,17 @@ try {
   assert.equal(reloaded.purchases.filter(p=>p.activityId==='v7-30-kaiyukan').length,1,'no duplicate payment on reload');
   assert.ok(!m.purchaseComparison(fresh.purchases).activities.some(p=>p.activityId==='v7-30-kaiyukan'),'0116 excluded from 2724 comparison');
   assert.ok(!m.selectedBookableReservations(fresh).some(r=>r.activityId==='v7-30-kaiyukan'),'paid activity no longer needs purchase');
+  const artId='jan8-suggestion-zp-art-aquarium-ginza';
+  const art=fresh.purchases.find(p=>p.activityId===artId);
+  assert.equal(art.originalAmount,5000);
+  assert.equal(art.paymentMethodLabel,'Tarjeta terminada en 0116');
+  assert.equal(art.status,'Pagado');
+  assert.equal(art.receipt.driveUrl,'');
+  assert.equal(fresh.activities.find(a=>a.id===artId).start,'12:00');
+  assert.equal(reloaded.activities.find(a=>a.id===artId).status,'pagada');
+  assert.equal(reloaded.purchases.filter(p=>p.activityId===artId).length,1);
+  assert.ok(!m.purchaseComparison(fresh.purchases).activities.some(p=>p.activityId===artId));
+  assert.ok(!m.selectedBookableReservations(fresh).some(r=>r.activityId===artId));
   const budget=m.calculateBudget(fresh);
   console.log(JSON.stringify({payments:rows.map(({name,originalAmount,currency,amountCOP})=>({name,originalAmount,currency,amountCOP})),addedPaidCOP:rows.reduce((s,p)=>s+p.amountCOP,0),paidCOP:budget.paid,pendingCOP:budget.pending},null,2));
 } finally { fs.rmSync(dir,{recursive:true,force:true}); }
