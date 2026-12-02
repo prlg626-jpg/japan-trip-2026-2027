@@ -51,6 +51,7 @@ import { applyPerfumePlan2027 } from "../utils/perfumePlan2027";
 import { applyConfirmedLibertaReservation } from "../utils/confirmedLiberta2026";
 import { applyConfirmedNovemberPayments } from "../utils/confirmedNovemberPayments2026";
 import { applyConfirmedNarita } from "../utils/confirmedNarita2026";
+import { applyConfirmedKaiyukan } from "../utils/confirmedKaiyukan2026";
 
 const STORAGE_KEY = "japan-trip-2026-2027-state-v1";
 
@@ -84,7 +85,8 @@ function finalizeProtectedState(state: TripState, existingBlackBox?: TripState["
   // protected input. In particular the NYE cleanup removed a selected record.
   const novemberPayments = applyConfirmedNovemberPayments(applyConfirmedLibertaReservation(applyPerfumePlan2027(cleanState(recoverProtectedTrip(withPaymentMethods, state, false)))));
   const naritaPurchase = applyConfirmedNarita(novemberPayments.state);
-  const cleaned = cleanState(naritaPurchase.state);
+  const kaiyukanPurchase = applyConfirmedKaiyukan(naritaPurchase.state);
+  const cleaned = cleanState(kaiyukanPurchase.state);
   const activityFlags = new Map(state.activities.map((item) => [item.id, item.included]));
   const placeFlags = new Map(state.zonePlaces.map((item) => [item.id, item.selected]));
   cleaned.activities.forEach((item) => {
@@ -100,7 +102,7 @@ function finalizeProtectedState(state: TripState, existingBlackBox?: TripState["
     bookingRebalance.migrated ||
     confirmedPurchases.migrated ||
     confirmedUniversal.migrated ||
-    confirmedDisney.migrated || novemberPayments.migrated || naritaPurchase.migrated;
+    confirmedDisney.migrated || novemberPayments.migrated || naritaPurchase.migrated || kaiyukanPurchase.migrated;
 
   if (migrationChangedSelections) {
     // Refresh the protected decisions produced by code migrations, but preserve

@@ -1,6 +1,7 @@
 import type { TripState } from "../types";
 import { NOVEMBER_PAYMENTS_KEY, NOVEMBER_PAID_ACTIVITIES } from "./confirmedNovemberPayments2026";
 import { NARITA_PAYMENT_KEY } from "./confirmedNarita2026";
+import { KAIYUKAN_PAYMENT_KEY, KAIYUKAN_ACTIVITY_ID } from "./confirmedKaiyukan2026";
 
 const DEC26_ROUTE_KEY = "dec26-route-review-2026-09-27-v1";
 
@@ -15,6 +16,7 @@ function patchActivity(
 ) {
   if (state.notes?.[NOVEMBER_PAYMENTS_KEY] && NOVEMBER_PAID_ACTIVITIES.includes(id)) return;
   if (state.notes?.[NARITA_PAYMENT_KEY] && id === "d25-nex") return;
+  if (state.notes?.[KAIYUKAN_PAYMENT_KEY] && id === KAIYUKAN_ACTIVITY_ID) return;
   const activity = state.activities.find((item) => item.id === id);
   if (activity) Object.assign(activity, patch);
 }

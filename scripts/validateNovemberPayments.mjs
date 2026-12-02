@@ -50,6 +50,16 @@ try {
   assert.equal(reloaded.purchases.filter(p=>p.activityId==='d25-nex').length,1);
   assert.ok(!fresh.purchases.find(p=>p.activityId==='d25-shink').notes.includes('por obtener'));
   assert.ok(!m.selectedBookableReservations(fresh).some(r=>r.activityId==='d25-nex'));
+  const kai = fresh.purchases.find(p=>p.activityId==='v7-30-kaiyukan');
+  assert.equal(kai.originalAmount,7000);
+  assert.equal(kai.paymentMethodLabel,'Tarjeta terminada en 0116');
+  assert.equal(kai.status,'Pagado');
+  assert.equal(kai.receipt.driveUrl,'','QR links remain private');
+  assert.equal(fresh.activities.find(a=>a.id==='v7-30-kaiyukan').status,'pagada');
+  assert.equal(reloaded.activities.find(a=>a.id==='v7-30-kaiyukan').priceOriginal.unit,3500,'reload does not restore old estimate');
+  assert.equal(reloaded.purchases.filter(p=>p.activityId==='v7-30-kaiyukan').length,1,'no duplicate payment on reload');
+  assert.ok(!m.purchaseComparison(fresh.purchases).activities.some(p=>p.activityId==='v7-30-kaiyukan'),'0116 excluded from 2724 comparison');
+  assert.ok(!m.selectedBookableReservations(fresh).some(r=>r.activityId==='v7-30-kaiyukan'),'paid activity no longer needs purchase');
   const budget=m.calculateBudget(fresh);
   console.log(JSON.stringify({payments:rows.map(({name,originalAmount,currency,amountCOP})=>({name,originalAmount,currency,amountCOP})),addedPaidCOP:rows.reduce((s,p)=>s+p.amountCOP,0),paidCOP:budget.paid,pendingCOP:budget.pending},null,2));
 } finally { fs.rmSync(dir,{recursive:true,force:true}); }
