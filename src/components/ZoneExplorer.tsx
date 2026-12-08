@@ -68,14 +68,15 @@ export function ZoneExplorer({
   dayId: string;
 }) {
   const [filter, setFilter] = useState("all");
-  const defaultZoneId = dayId === "2027-01-07" ? zones[0]?.id ?? "all" : "all";
+  const showAllZones = dayId !== "2027-01-07" || places.some(place => place.id.startsWith("bag-option-"));
+  const defaultZoneId = showAllZones ? "all" : zones[0]?.id ?? "all";
   const [zoneId, setZoneId] = useState(defaultZoneId);
   const zoneKey = zones.map((zone) => zone.id).join("|");
 
   useEffect(() => {
     setZoneId(defaultZoneId);
     setFilter("all");
-  }, [zoneKey, dayId]);
+  }, [zoneKey, dayId, defaultZoneId]);
 
   const activeZone = zoneId === "all" ? undefined : zones.find((zone) => zone.id === zoneId);
   const zonePlaces = places.filter(
@@ -104,9 +105,12 @@ export function ZoneExplorer({
           compatible; al añadir una, se asigna a este día y desaparece de las demás
           sugerencias.
         </p>
+        {dayId === "2027-01-07" && places.some(place => place.id.startsWith("bag-option-")) ? (
+          <p>Alternativas para el regalo de Naty: elegir las que prefieran según tiempo. Ginza implica un traslado; conservar las citas de jeans, spa y cena.</p>
+        ) : null}
         {zones.length > 1 ? (
           <div className="zoneSelector">
-            {dayId !== "2027-01-07" ? <button type="button" className={zoneId === "all" ? "active" : ""} onClick={() => setZoneId("all")}>Todas las zonas ({places.length})</button> : null}
+            {showAllZones ? <button type="button" className={zoneId === "all" ? "active" : ""} onClick={() => setZoneId("all")}>Todas las zonas ({places.length})</button> : null}
             {zones.map((zone) => (
               <button
                 type="button"
@@ -169,6 +173,7 @@ export function ZoneExplorer({
               <strong>Qué es:</strong> {place.description}
             </p>
             <MealRecommendationCard recommendation={mealRecommendationFor(place, dayId)} />
+            {place.openingHours ? <p><strong>Horario:</strong> {place.openingHours}</p> : null}
             <div className="placeMeta">
               {place.nearestStation ? <span>🚉 {place.nearestStation}</span> : null}
               <span>
@@ -201,7 +206,7 @@ export function ZoneExplorer({
                   Ver sitio
                 </a>
               ) : null}
-              <a
+              {place.googleMapsUrl ? <a
                 className="chipButton"
                 href={place.googleMapsUrl}
                 target="_blank"
@@ -209,7 +214,7 @@ export function ZoneExplorer({
               >
                 <MapPin size={14} />
                 Cómo llegar
-              </a>
+              </a> : null}
             </div>
           </article>
         ))}

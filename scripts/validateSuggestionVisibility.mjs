@@ -42,7 +42,7 @@ try {
   moved.activities=moved.activities.filter(a=>a.dayId!=='2027-01-03');
   moved.activities.push({...state.activities.find(a=>a.id==='v7-5-perfume'),id:'live-near-ginza',dayId:'2027-01-03',zoneId:null,lat:35.675,lon:139.771,category:'shopping',kind:'shopping',included:true});
   assert.ok(renderDay(moved,'2027-01-03').includes('KITOWA'),'match neighbourhood proximity to a live activity');
-  const birthday=renderDay(state,'2027-01-07'); assert.ok(!birthday.includes('perfume-option-')); assert.ok(!birthday.includes('Todas las zonas'));
+  const birthday=renderDay(state,'2027-01-07'); assert.ok(!birthday.includes('perfume-option-')); assert.ok(birthday.includes('Todas las zonas')); assert.ok(birthday.includes('VASIC') && birthday.includes('MOTHERHOUSE'),'requested birthday gift alternatives are visible across zones');
   for(const a of state.activities.filter(a=>a.dayId==='2027-01-07')) assert.equal(m.mealRecommendationFor(a),null);
   const generic=state.activities.find(a=>a.id==='d27-dinner');
   assert.ok(m.mealRecommendationFor(generic).name.includes('Shinobuan'));

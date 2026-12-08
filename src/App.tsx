@@ -80,6 +80,7 @@ import {
 import { buildDayRoute } from "./utils/route";
 import { documentSummary } from "./utils/documents";
 import { normalizeActivityV7 } from "./utils/migration";
+import { BAG_RESEARCH } from "./utils/bagShopping2027";
 import "./styles.css";
 
 type Tab = "go" | "today" | "trip" | "map" | "money" | "more";
@@ -1011,6 +1012,15 @@ function App() {
                   <button className="quickPanel" type="button" onClick={() => setMoreView("readiness")}><span>✅ Antes de viajar</span><strong>Checklist automático</strong><small>Documentos, hoteles, actividades y transporte</small></button>
                 </div>
                 <div className="moreGrid">
+                  <section className="panelCard">
+                    <div className="sectionTitle"><h3>Tiendas por localizar</h3></div>
+                    {state.research.filter(item => BAG_RESEARCH.some(pending => pending.title === item.title)).map(item => (
+                      <article className="sourceCard" key={item.title}>
+                        <h4>{item.title}</h4><p>{item.why}</p>
+                        <a className="chipButton" href={item.url} target="_blank" rel="noreferrer">Ver marca</a>
+                      </article>
+                    ))}
+                  </section>
                   <section className="panelCard optionsMovedCard">
                     <div className="sectionTitle">
                       <h3>Opciones del itinerario</h3>

@@ -1,6 +1,7 @@
 import type { Activity, TripState, ZonePlace } from "../types";
 import { inferMealSlot } from "./mealSlots";
 import { perfumeSuggestionPlaces } from "./perfumePlan2027";
+import { bagSuggestionPlaces, bagHolidayNoteForDay } from "./bagShopping2027";
 
 export type VisualGroup = "activity" | "shopping" | "culture" | "food" | "travel";
 
@@ -76,7 +77,8 @@ export function candidateZonePlacesForDay(state: TripState, dayId: string): Zone
 
   const persistedIds = new Set(state.zonePlaces.map(place => place.id));
   const selectedActivityIds = new Set(state.activities.filter(a => a.included).map(a => a.id));
-  const places = [...state.zonePlaces, ...perfumeSuggestionPlaces().filter(place =>
+  const catalogue = [...perfumeSuggestionPlaces(), ...bagSuggestionPlaces()];
+  const places = [...state.zonePlaces, ...catalogue.filter(place =>
     !persistedIds.has(place.id) && !state.removedItems.some(item => item.id === place.id),
   )];
   const ranked = places
@@ -87,13 +89,17 @@ export function candidateZonePlacesForDay(state: TripState, dayId: string): Zone
         // dates are hints, not a whitelist: today's itinerary determines fit.
         return dayId !== "2027-01-07" && dayId >= "2026-12-26" && dayId <= "2027-01-08";
       }
+      if (place.id.startsWith("bag-option-")) {
+        return dayId >= "2026-12-26" && dayId <= "2027-01-08";
+      }
       return !place.suggestionDayIds || place.suggestionDayIds.includes(dayId);
     })
     .map((place) => {
       const zone = zoneById.get(place.zoneId);
       const perfume = place.id.startsWith("perfume-option-");
+      const addressedCatalogue = perfume || place.id.startsWith("bag-option-");
       const explicitDay = place.suggestedDayId === dayId || Boolean(place.suggestionDayIds?.includes(dayId));
-      const dayZone = dayZoneIds.has(place.zoneId) || (perfume && active.some(a => a.zoneId === place.zoneId && !["hotel", "transport", "flight", "rest"].includes(a.category)));
+      const dayZone = dayZoneIds.has(place.zoneId) || (addressedCatalogue && active.some(a => a.zoneId === place.zoneId && !["hotel", "transport", "flight", "rest"].includes(a.category)));
       const recommendedDay = Boolean(zone?.recommendedDayIds.includes(dayId));
 
       let proximity = Number.POSITIVE_INFINITY;
@@ -114,7 +120,7 @@ export function candidateZonePlacesForDay(state: TripState, dayId: string): Zone
       // When the catalogue has an address but no verified coordinates, use
       // only a conservative match to the neighbourhood centre. Never invent
       // a shop pin or suggest detours based merely on the hotel location.
-      if (perfume && zone && sameCity(day.city, zone.city) && !Number.isFinite(proximity)) {
+      if (addressedCatalogue && zone && sameCity(day.city, zone.city) && !Number.isFinite(proximity)) {
         const visits = activePoints.filter(a => !["hotel", "transport", "flight", "rest"].includes(a.category) && !["hotel", "transport", "flight", "rest"].includes(a.kind));
         if (visits.length) {
           const zoneDistance = Math.min(...visits.map(a => distanceKm(zone.center.lat, zone.center.lon, a.lat, a.lon)));
@@ -147,7 +153,9 @@ export function candidateZonePlacesForDay(state: TripState, dayId: string): Zone
       a.place.order - b.place.order ||
       a.place.title.localeCompare(b.place.title),
   );
-  return ranked.map((entry) => entry.place);
+  return ranked.map(({place}) => place.id.startsWith("bag-option-")
+    ? { ...place, holidayNote: bagHolidayNoteForDay(place, dayId) }
+    : place);
 }
 
 export function bestGeographicInsertionIndex(
