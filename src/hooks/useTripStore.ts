@@ -53,6 +53,7 @@ import { applyConfirmedNovemberPayments } from "../utils/confirmedNovemberPaymen
 import { applyConfirmedNarita } from "../utils/confirmedNarita2026";
 import { applyConfirmedKaiyukan } from "../utils/confirmedKaiyukan2026";
 import { applyConfirmedArtAquarium } from "../utils/confirmedArtAquarium2026";
+import { applyStrayKidsPlan } from "../utils/strayKidsPlan2027";
 
 const STORAGE_KEY = "japan-trip-2026-2027-state-v1";
 
@@ -88,7 +89,8 @@ function finalizeProtectedState(state: TripState, existingBlackBox?: TripState["
   const naritaPurchase = applyConfirmedNarita(novemberPayments.state);
   const kaiyukanPurchase = applyConfirmedKaiyukan(naritaPurchase.state);
   const artPurchase = applyConfirmedArtAquarium(kaiyukanPurchase.state);
-  const cleaned = cleanState(artPurchase.state);
+  const strayKidsPlan = applyStrayKidsPlan(artPurchase.state);
+  const cleaned = cleanState(strayKidsPlan.state);
   const activityFlags = new Map(state.activities.map((item) => [item.id, item.included]));
   const placeFlags = new Map(state.zonePlaces.map((item) => [item.id, item.selected]));
   cleaned.activities.forEach((item) => {
@@ -104,7 +106,7 @@ function finalizeProtectedState(state: TripState, existingBlackBox?: TripState["
     bookingRebalance.migrated ||
     confirmedPurchases.migrated ||
     confirmedUniversal.migrated ||
-    confirmedDisney.migrated || novemberPayments.migrated || naritaPurchase.migrated || kaiyukanPurchase.migrated || artPurchase.migrated;
+    confirmedDisney.migrated || novemberPayments.migrated || naritaPurchase.migrated || kaiyukanPurchase.migrated || artPurchase.migrated || strayKidsPlan.migrated;
 
   if (migrationChangedSelections) {
     // Refresh the protected decisions produced by code migrations, but preserve
