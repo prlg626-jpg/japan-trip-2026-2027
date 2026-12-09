@@ -1,4 +1,5 @@
 import type { TripState } from "../types";
+import { BROTHER_CANCELLED_KEY } from "./cancelBrother2026";
 
 const DAY_ID = "2027-01-08";
 const ZONE_ID = "tokyo-ginza-central";
@@ -12,7 +13,7 @@ export function enrichTokyoJan8(input: TripState): TripState {
   const state = structuredClone(input);
 
   const day = state.days.find((item) => item.id === DAY_ID);
-  if (day) {
+  if (day && !state.notes?.[BROTHER_CANCELLED_KEY]) {
     day.title = "Toyosu → Ginza / Kyobashi";
     day.pace = "Dos anclas + Ginza flexible";
     day.summary = "teamLab y Brother son las anclas. Entre ambos, Ginza queda como bloque flexible de diseño, arte, compras, comida y paseo urbano.";

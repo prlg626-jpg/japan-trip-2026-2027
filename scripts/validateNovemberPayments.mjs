@@ -13,8 +13,12 @@ try {
   const values = new Map(); globalThis.localStorage={getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v)};
   const fresh=m.loadInitialState();
   const rows=fresh.purchases.filter(p=>m.NOVEMBER_PAID_ACTIVITIES.includes(p.activityId));
-  assert.equal(rows.length,4); assert.ok(rows.every(p=>p.status==='Pagado' && p.paymentMethodLabel.endsWith('2724')));
-  assert.equal(rows.filter(p=>p.currency==='EUR').reduce((s,p)=>s+p.originalAmount,0),214.04);
+  assert.equal(rows.length,3); assert.ok(rows.every(p=>p.status==='Pagado' && p.paymentMethodLabel.endsWith('2724')));
+  assert.equal(rows.filter(p=>p.currency==='EUR').reduce((s,p)=>s+p.originalAmount,0),34.13);
+  assert.ok(!fresh.activities.some(a=>a.id==='v7-8-brother'));
+  assert.ok(!fresh.reservations.some(r=>r.activityId==='d8-brother'||r.activityId==='v7-8-brother'));
+  assert.ok(!fresh.days.find(d=>d.id==='2027-01-08').summary.includes('Brother'));
+  assert.ok(fresh.notes['brother-cancelled-2026-12-08-v1']);
   assert.equal(rows.find(p=>p.activityId==='d25-shink').originalAmount,39180);
   assert.equal(rows.find(p=>p.activityId==='d25-shink').category,'Transporte');
   assert.equal(rows.find(p=>p.activityId==='d7-spa').originalAmount,74000);
@@ -23,7 +27,7 @@ try {
   assert.equal(fresh.activities.find(a=>a.id==='v7-6-ring').included,false);
   assert.ok(!fresh.purchases.some(p=>p.activityId==='v7-6-ring'));
   assert.ok(!m.selectedBookableReservations(fresh).some(r=>m.NOVEMBER_PAID_ACTIVITIES.includes(r.activityId)||r.activityId==='v7-6-ring'));
-  assert.equal(m.purchaseComparison(rows).activities.length,3,'train stays in transport, outside activity comparison');
+  assert.equal(m.purchaseComparison(rows).activities.length,2,'train stays in transport, outside activity comparison');
   const edited=structuredClone(fresh);
   edited.purchases.find(p=>p.activityId==='d7-spa').amountCOP=1234567;
   edited.activities.find(a=>a.id==='v7-3-kintsugi').note='Later user edit';
@@ -31,7 +35,8 @@ try {
   values.set('japan-trip-2026-2027-state-v1',JSON.stringify(edited));
   values.set('japan-trip-2026-2027-recovery-baseline','protected-124-2026-09-27');
   const reloaded=m.loadInitialState();
-  assert.equal(reloaded.purchases.filter(p=>m.NOVEMBER_PAID_ACTIVITIES.includes(p.activityId)).length,4,'reload cannot duplicate payments');
+  assert.equal(reloaded.purchases.filter(p=>m.NOVEMBER_PAID_ACTIVITIES.includes(p.activityId)).length,3,'reload cannot duplicate or restore cancelled payments');
+  assert.ok(!reloaded.activities.some(a=>a.id==='v7-8-brother'),'reload cannot restore cancelled activity');
   assert.equal(reloaded.purchases.find(p=>p.activityId==='d7-spa').amountCOP,1234567,'bank correction survives');
   assert.equal(reloaded.activities.find(a=>a.id==='v7-3-kintsugi').note,'Later user edit');
   assert.equal(reloaded.activities.find(a=>a.id==='d7-spa').priceOriginal.unit,74000,'pricing cleanup cannot restore old 90min estimate');
