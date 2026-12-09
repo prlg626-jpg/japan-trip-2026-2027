@@ -42,6 +42,7 @@ import {
 import { ActivityEditor } from "./components/ActivityEditor";
 import { HotelEditor } from "./components/HotelEditor";
 import { PurchaseComparison } from "./components/PurchaseComparison";
+import { FASHION_RESEARCH } from "./utils/fashionShopping2027";
 import { BookingReview } from "./components/BookingReview";
 import { HotelLinkCard } from "./components/HotelLinkCard";
 import { ZoneExplorer } from "./components/ZoneExplorer";
@@ -1014,10 +1015,10 @@ function App() {
                 <div className="moreGrid">
                   <section className="panelCard">
                     <div className="sectionTitle"><h3>Tiendas por localizar</h3></div>
-                    {state.research.filter(item => BAG_RESEARCH.some(pending => pending.title === item.title)).map(item => (
+                    {state.research.filter(item => [...BAG_RESEARCH, ...FASHION_RESEARCH].some(pending => pending.title === item.title)).map(item => (
                       <article className="sourceCard" key={item.title}>
                         <h4>{item.title}</h4><p>{item.why}</p>
-                        <a className="chipButton" href={item.url} target="_blank" rel="noreferrer">Ver marca</a>
+                        {item.url ? <a className="chipButton" href={item.url} target="_blank" rel="noreferrer">Ver referencia</a> : null}
                       </article>
                     ))}
                   </section>
