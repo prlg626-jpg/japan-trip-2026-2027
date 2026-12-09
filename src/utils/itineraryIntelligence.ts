@@ -2,6 +2,7 @@ import type { Activity, TripState, ZonePlace } from "../types";
 import { inferMealSlot } from "./mealSlots";
 import { perfumeSuggestionPlaces } from "./perfumePlan2027";
 import { bagSuggestionPlaces, bagHolidayNoteForDay } from "./bagShopping2027";
+import { fashionSuggestionPlaces } from "./fashionShopping2027";
 
 export type VisualGroup = "activity" | "shopping" | "culture" | "food" | "travel";
 
@@ -77,7 +78,7 @@ export function candidateZonePlacesForDay(state: TripState, dayId: string): Zone
 
   const persistedIds = new Set(state.zonePlaces.map(place => place.id));
   const selectedActivityIds = new Set(state.activities.filter(a => a.included).map(a => a.id));
-  const catalogue = [...perfumeSuggestionPlaces(), ...bagSuggestionPlaces()];
+  const catalogue = [...perfumeSuggestionPlaces(), ...bagSuggestionPlaces(), ...fashionSuggestionPlaces()];
   const places = [...state.zonePlaces, ...catalogue.filter(place =>
     !persistedIds.has(place.id) && !state.removedItems.some(item => item.id === place.id),
   )];
