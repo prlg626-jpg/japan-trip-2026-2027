@@ -1064,6 +1064,37 @@ function App() {
                   <button className="quickPanel" type="button" onClick={() => setMoreView("documents")}><span>📄 Documentos</span><strong>{docSummary.ready} listos · {docSummary.pending} pendientes</strong><small>eTA, Visit Japan Web, seguro y pasaportes</small></button>
                   <button className="quickPanel" type="button" onClick={() => setMoreView("readiness")}><span>✅ Antes de viajar</span><strong>Checklist automático</strong><small>Documentos, hoteles, actividades y transporte</small></button>
                 </div>
+                <section className="panelCard offlinePanel">
+                  <div className="sectionTitle">
+                    <h3>Acceso offline en este celular</h3>
+                    <div className="actionRow">
+                      <button className="primaryAction" type="button" disabled={offlineBusy} onClick={handleSaveOffline}>
+                        <Download size={16} />
+                        {offlineBusy ? "Guardando…" : "Guardar copia offline"}
+                      </button>
+                      <button className="ghost" type="button" disabled={offlineBusy} onClick={handleCheckUpdate}>
+                        <RefreshCw size={16} />
+                        Buscar actualización
+                      </button>
+                      {updateReady ? (
+                        <button className="primaryAction" type="button" onClick={() => window.location.reload()}>
+                          Actualizar ahora
+                        </button>
+                      ) : null}
+                    </div>
+                  </div>
+                  <p>
+                    {sync.isOnline ? "Con internet · sincronizado" : "Sin internet · abriendo tu copia local"} ·{" "}
+                    Última copia offline: <strong>{formatOfflineTimestamp(sync.offlineAccess?.offlineSavedAt)}</strong>
+                  </p>
+                  <p>
+                    Una vez inicias sesión con Google en este iPhone, la app guarda la copia local y no te
+                    vuelve a pedir sesión cuando estés sin señal. Al recuperar internet, se sincroniza y
+                    actualiza sola. Si pulsas <strong>Salir</strong>, se borra el acceso offline para proteger
+                    tu privacidad.
+                  </p>
+                  {offlineFeedback ? <p className="offlineFeedback">{offlineFeedback}</p> : null}
+                </section>
                 <div className="moreGrid">
                   <section className="panelCard">
                     <div className="sectionTitle"><h3>Tiendas por localizar</h3></div>
@@ -1096,37 +1127,6 @@ function App() {
                     </div>
                   </section>
                 </div>
-                <section className="panelCard offlinePanel">
-                  <div className="sectionTitle">
-                    <h3>Acceso offline en este celular</h3>
-                    <div className="actionRow">
-                      <button className="primaryAction" type="button" disabled={offlineBusy} onClick={handleSaveOffline}>
-                        <Download size={16} />
-                        {offlineBusy ? "Guardando…" : "Guardar copia offline"}
-                      </button>
-                      <button className="ghost" type="button" disabled={offlineBusy} onClick={handleCheckUpdate}>
-                        <RefreshCw size={16} />
-                        Buscar actualización
-                      </button>
-                      {updateReady ? (
-                        <button className="primaryAction" type="button" onClick={() => window.location.reload()}>
-                          Actualizar ahora
-                        </button>
-                      ) : null}
-                    </div>
-                  </div>
-                  <p>
-                    {sync.isOnline ? "Con internet · sincronizado" : "Sin internet · abriendo tu copia local"} ·{" "}
-                    Última copia offline: <strong>{formatOfflineTimestamp(sync.offlineAccess?.offlineSavedAt)}</strong>
-                  </p>
-                  <p>
-                    Una vez inicias sesión con Google en este iPhone, la app guarda la copia local y no te
-                    vuelve a pedir sesión cuando estés sin señal. Al recuperar internet, se sincroniza y
-                    actualiza sola. Si pulsas <strong>Salir</strong>, se borra el acceso offline para proteger
-                    tu privacidad.
-                  </p>
-                  {offlineFeedback ? <p className="offlineFeedback">{offlineFeedback}</p> : null}
-                </section>
                 <section className="panelCard">
                   <div className="sectionTitle"><h3>Respaldo</h3><div className="actionRow">
                     <button className="primaryAction" type="button" onClick={store.exportBackup}><Download size={16}/>Exportar respaldo</button>

@@ -77,6 +77,7 @@
 .moveControls select{width:100%;min-height:36px;border-radius:10px;border:1px solid rgba(32,30,48,.16);background:#fff;padding:6px 10px;font-size:12px}
 .closedNoticeLine{margin:4px 0 6px!important;font-size:12px;font-weight:800;color:#9b2c2c}
 .placeRatingLine{margin:4px 0;font-size:12px;color:#5a5568}
+.offlinePanel{margin:12px 0}
 .offlinePanel p{margin:6px 0;font-size:13px;line-height:1.45;color:#4b475c}
 .offlineFeedback{padding:8px 10px;border-radius:10px;background:#eef8f1;border:1px solid #b9e2c4;color:#1b6333!important;font-weight:700}
 
