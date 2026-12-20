@@ -45,6 +45,16 @@ import {
   formatOfflineTimestamp,
   saveOfflineCopy,
 } from "./utils/offlineMode";
+import {
+  deleteQrPass,
+  exportQrVaultJson,
+  listQrPasses,
+  parseQrVaultImport,
+  saveQrPass,
+  saveQrPassesBatch,
+  type QrPass,
+} from "./utils/qrVault";
+import { QrSection, QrZoomModal } from "./components/QrSection";
 import { ActivityEditor } from "./components/ActivityEditor";
 import { HotelEditor } from "./components/HotelEditor";
 import { PurchaseComparison } from "./components/PurchaseComparison";
@@ -236,6 +246,10 @@ function SortableActivityCard({
   onMove,
   onReorder,
   ordinal,
+  qrPasses,
+  onAddQr,
+  onDeleteQr,
+  onZoomQr,
 }: {
   activity: Activity;
   day: TripDay;
@@ -248,6 +262,10 @@ function SortableActivityCard({
   onMove: (activityId: string, dayId: string) => void;
   onReorder: (activityId: string, overId: string) => void;
   ordinal?: number;
+  qrPasses: QrPass[];
+  onAddQr: (pass: QrPass) => void;
+  onDeleteQr: (id: string) => void;
+  onZoomQr: (pass: QrPass) => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: activity.id,
@@ -259,6 +277,7 @@ function SortableActivityCard({
   const mapsUrl = activity.googleMapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(activity.place)}`;
   const recommendation = mealRecommendationFor(activity);
   const hasDetails = Boolean(
+    qrPasses.length ||
     activity.description ||
     recommendation ||
     activity.priceLabel ||
@@ -299,6 +318,7 @@ function SortableActivityCard({
           {estimate > 0 ? <span>{formatCOP(estimate)}</span> : null}
           {activity.holidayNote ? <span className="warm">⚠ Aviso</span> : null}
           {recommendation ? <span className="mealBadge">🍽 Sugerencia</span> : null}
+          {qrPasses.length ? <span className="cool">QR ({qrPasses.length})</span> : null}
         </div>
         <div className="actionRow">
           <a className="chipButton" href={mapsUrl} target="_blank" rel="noreferrer">
@@ -317,8 +337,16 @@ function SortableActivityCard({
           </button>
         </div>
         <details className="cardDetails">
-          <summary>{hasDetails ? "Ver detalles y mover" : "Opciones y mover"}</summary>
+          <summary>{qrPasses.length ? `Ver detalles y QR (${qrPasses.length})` : hasDetails ? "Ver detalles y mover" : "Opciones y mover"}</summary>
           <div className="cardDetailsBody">
+            <QrSection
+              activityId={activity.id}
+              activityTitle={activity.title}
+              passes={qrPasses}
+              onAdd={onAddQr}
+              onDelete={onDeleteQr}
+              onZoom={onZoomQr}
+            />
             {activity.description ? <p className="activityDescription">{activity.description}</p> : null}
             <MealRecommendationCard recommendation={recommendation} />
             {activity.priceLabel ? <p className="priceScopeText">{activity.priceLabel}{activity.priceDynamic ? " · precio dinámico" : ""}</p> : null}
@@ -401,6 +429,36 @@ function App() {
   const [offlineBusy, setOfflineBusy] = useState(false);
   const [offlineFeedback, setOfflineFeedback] = useState("");
   const [updateReady, setUpdateReady] = useState(false);
+  const [qrPasses, setQrPasses] = useState<QrPass[]>([]);
+  const [zoomQr, setZoomQr] = useState<QrPass | null>(null);
+  const [qrFeedback, setQrFeedback] = useState("");
+
+  useEffect(() => {
+    void listQrPasses().then(setQrPasses);
+  }, []);
+
+  async function handleAddQr(pass: QrPass) {
+    await saveQrPass(pass);
+    setQrPasses(await listQrPasses());
+  }
+
+  async function handleDeleteQr(id: string) {
+    await deleteQrPass(id);
+    setQrPasses(await listQrPasses());
+  }
+
+  async function handleImportQrFile(file: File) {
+    try {
+      const text = await file.text();
+      const imported = parseQrVaultImport(text);
+      await saveQrPassesBatch(imported);
+      const all = await listQrPasses();
+      setQrPasses(all);
+      setQrFeedback(`Importados ${imported.length} QR privados en este dispositivo (${all.length} en total).`);
+    } catch (error) {
+      setQrFeedback(error instanceof Error ? error.message : "No se pudo importar el paquete QR.");
+    }
+  }
 
   async function handleSaveOffline() {
     setOfflineBusy(true);
@@ -762,6 +820,10 @@ function App() {
                             onMove={(activityId, dayId) => store.moveActivity(activityId, dayId)}
                             onReorder={(activityId, overId) => store.reorderActivity(selectedDay.id, activityId, overId)}
                             ordinal={activity.included ? selectedMapActivities.findIndex((item) => item.id === activity.id) + 1 : undefined}
+                            qrPasses={qrPasses.filter((pass) => pass.activityId === activity.id)}
+                            onAddQr={(pass) => void handleAddQr(pass)}
+                            onDeleteQr={(id) => void handleDeleteQr(id)}
+                            onZoomQr={setZoomQr}
                           />
                         ))}
                       </div>
@@ -1095,6 +1157,48 @@ function App() {
                   </p>
                   {offlineFeedback ? <p className="offlineFeedback">{offlineFeedback}</p> : null}
                 </section>
+                <section className="panelCard offlinePanel">
+                  <div className="sectionTitle">
+                    <h3>Códigos QR (privados y offline)</h3>
+                    <div className="actionRow">
+                      <label className="primaryAction fileButton">
+                        <Upload size={16} />
+                        Importar paquete QR (.json)
+                        <input
+                          type="file"
+                          accept=".json,application/json"
+                          hidden
+                          onChange={(event) => {
+                            const file = event.target.files?.[0];
+                            if (file) void handleImportQrFile(file);
+                            event.currentTarget.value = "";
+                          }}
+                        />
+                      </label>
+                      {qrPasses.length ? (
+                        <button className="ghost" type="button" onClick={() => exportQrVaultJson(qrPasses)}>
+                          <Download size={16} />
+                          Exportar QRs
+                        </button>
+                      ) : null}
+                    </div>
+                  </div>
+                  <p>
+                    Guardados localmente en este celular: <strong>{qrPasses.length}</strong>. No se suben a
+                    GitHub ni quedan públicos; cada QR aparece dentro de <strong>Ver detalles</strong> de su
+                    vuelo o actividad y aquí abajo para acceso rápido.
+                  </p>
+                  {qrFeedback ? <p className="offlineFeedback">{qrFeedback}</p> : null}
+                  {qrPasses.length ? (
+                    <div className="qrQuickList">
+                      {qrPasses.map((pass) => (
+                        <button type="button" key={pass.id} className="chipButton" onClick={() => setZoomQr(pass)}>
+                          {pass.label}
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
+                </section>
                 <div className="moreGrid">
                   <section className="panelCard">
                     <div className="sectionTitle"><h3>Tiendas por localizar</h3></div>
@@ -1190,6 +1294,7 @@ function App() {
         onClose={() => setEditingReservation(null)}
         onSave={store.saveReservation}
       />
+      <QrZoomModal pass={zoomQr} onClose={() => setZoomQr(null)} />
     </div>
   );
 }

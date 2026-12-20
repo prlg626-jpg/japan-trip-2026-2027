@@ -81,6 +81,31 @@
 .offlinePanel p{margin:6px 0;font-size:13px;line-height:1.45;color:#4b475c}
 .offlineFeedback{padding:8px 10px;border-radius:10px;background:#eef8f1;border:1px solid #b9e2c4;color:#1b6333!important;font-weight:700}
 
+/* Private offline QR vault & fullscreen scanner */
+.qrSection{background:#fff;border:1px solid rgba(32,30,48,.12);border-radius:12px;padding:10px;display:grid;gap:8px}
+.qrSectionHeader{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.qrSectionHeader strong{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:#211d3e}
+.qrUploadBtn{cursor:pointer}
+.qrEmptyText{margin:0;font-size:12px;color:#6c667a}
+.qrGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+.qrThumbCard{display:grid;grid-template-columns:76px minmax(0,1fr);gap:10px;align-items:center;background:#faf9f6;border:1px solid rgba(32,30,48,.10);border-radius:10px;padding:8px}
+.qrThumbButton{border:1px solid rgba(32,30,48,.12);background:#fff;border-radius:8px;padding:4px;cursor:pointer;display:grid;place-items:center}
+.qrThumbButton img{width:64px;height:64px;object-fit:contain;image-rendering:pixelated}
+.qrThumbMeta{display:grid;gap:2px;min-width:0}
+.qrThumbMeta strong{font-size:12.5px;line-height:1.25;color:#17152b}
+.qrThumbMeta small{font-size:11px;color:#5f5a6d;word-break:break-word}
+.qrThumbActions{display:flex;gap:6px;margin-top:4px}
+.qrDeleteBtn{color:#a12c2c!important}
+.qrQuickList{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.qrZoomOverlay{position:fixed;inset:0;z-index:9999;background:rgba(15,14,28,.82);display:grid;place-items:center;padding:18px}
+.qrZoomCard{position:relative;background:#fff;color:#141221;border-radius:22px;padding:22px 18px 18px;max-width:380px;width:100%;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+.qrZoomClose{position:absolute;top:12px;right:12px;border:1px solid rgba(0,0,0,.12);background:#fff;color:#141221;border-radius:999px;width:36px;height:36px;display:grid;place-items:center;cursor:pointer}
+.qrZoomCard h4{margin:0 32px 4px;font-size:16px}
+.qrZoomSub{margin:0 0 12px;font-size:13px;color:#575266}
+.qrZoomImg{width:min(280px,72vw);height:min(280px,72vw);object-fit:contain;background:#fff;padding:10px;border:1px solid rgba(0,0,0,.08);border-radius:12px;image-rendering:pixelated;margin:0 auto;display:block}
+.qrZoomCode{margin:10px 0 4px;font-size:14px}
+.qrZoomCard small{display:block;margin-top:6px;font-size:11.5px;color:#6d687b}
+
 @media(min-width:760px){
   .moveControls{grid-template-columns:1fr 1fr}
 }
