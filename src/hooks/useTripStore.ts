@@ -56,6 +56,8 @@ import { applyConfirmedArtAquarium } from "../utils/confirmedArtAquarium2026";
 import { applyStrayKidsPlan } from "../utils/strayKidsPlan2027";
 import { applyBagShopping2027 } from "../utils/bagShopping2027";
 import { applyFashionShopping2027 } from "../utils/fashionShopping2027";
+import { applyOsakaVintageShopping2026 } from "../utils/osakaVintageShopping2026";
+import { applyTokyoVintageShopping2027 } from "../utils/tokyoVintageShopping2027";
 
 const STORAGE_KEY = "japan-trip-2026-2027-state-v1";
 
@@ -92,7 +94,7 @@ function finalizeProtectedState(state: TripState, existingBlackBox?: TripState["
   const kaiyukanPurchase = applyConfirmedKaiyukan(naritaPurchase.state);
   const artPurchase = applyConfirmedArtAquarium(kaiyukanPurchase.state);
   const strayKidsPlan = applyStrayKidsPlan(artPurchase.state);
-  const cleaned = cleanState(applyFashionShopping2027(applyBagShopping2027(strayKidsPlan.state)));
+  const cleaned = cleanState(applyTokyoVintageShopping2027(applyOsakaVintageShopping2026(applyFashionShopping2027(applyBagShopping2027(strayKidsPlan.state)))));
   const activityFlags = new Map(state.activities.map((item) => [item.id, item.included]));
   const placeFlags = new Map(state.zonePlaces.map((item) => [item.id, item.selected]));
   cleaned.activities.forEach((item) => {

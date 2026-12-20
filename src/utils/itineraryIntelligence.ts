@@ -3,6 +3,8 @@ import { inferMealSlot } from "./mealSlots";
 import { perfumeSuggestionPlaces } from "./perfumePlan2027";
 import { bagSuggestionPlaces, bagHolidayNoteForDay } from "./bagShopping2027";
 import { fashionSuggestionPlaces } from "./fashionShopping2027";
+import { osakaVintageSuggestionPlaces, osakaVintageHolidayNoteForDay } from "./osakaVintageShopping2026";
+import { tokyoVintageSuggestionPlaces, tokyoVintageHolidayNoteForDay } from "./tokyoVintageShopping2027";
 
 export type VisualGroup = "activity" | "shopping" | "culture" | "food" | "travel";
 
@@ -78,7 +80,7 @@ export function candidateZonePlacesForDay(state: TripState, dayId: string): Zone
 
   const persistedIds = new Set(state.zonePlaces.map(place => place.id));
   const selectedActivityIds = new Set(state.activities.filter(a => a.included).map(a => a.id));
-  const catalogue = [...perfumeSuggestionPlaces(), ...bagSuggestionPlaces(), ...fashionSuggestionPlaces()];
+  const catalogue = [...perfumeSuggestionPlaces(), ...bagSuggestionPlaces(), ...fashionSuggestionPlaces(), ...osakaVintageSuggestionPlaces(), ...tokyoVintageSuggestionPlaces()];
   const places = [...state.zonePlaces, ...catalogue.filter(place =>
     !persistedIds.has(place.id) && !state.removedItems.some(item => item.id === place.id),
   )];
@@ -154,9 +156,18 @@ export function candidateZonePlacesForDay(state: TripState, dayId: string): Zone
       a.place.order - b.place.order ||
       a.place.title.localeCompare(b.place.title),
   );
-  return ranked.map(({place}) => place.id.startsWith("bag-option-")
-    ? { ...place, holidayNote: bagHolidayNoteForDay(place, dayId) }
-    : place);
+  return ranked.map(({place}) => {
+    if (place.id.startsWith("bag-option-")) {
+      return { ...place, holidayNote: bagHolidayNoteForDay(place, dayId) };
+    }
+    if (place.id.startsWith("osaka-vintage-option-")) {
+      return { ...place, holidayNote: osakaVintageHolidayNoteForDay(place, dayId) };
+    }
+    if (place.id.startsWith("tokyo-vintage-option-")) {
+      return { ...place, holidayNote: tokyoVintageHolidayNoteForDay(place, dayId) };
+    }
+    return place;
+  });
 }
 
 export function bestGeographicInsertionIndex(
