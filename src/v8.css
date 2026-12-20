@@ -63,3 +63,40 @@
 .mealRecommendation{margin:12px 0;padding:14px;border:1px solid #dfc997;border-radius:14px;background:#fffaf0;color:#46361b}
 .mealRecommendation>strong{display:block;font-size:14px;line-height:1.5}
 .mealRecommendation p{margin:8px 0;font-size:13px;line-height:1.55}
+
+/* Compact expandable mobile cards & offline panel */
+.activityPlaceLine{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;color:#666075;font-size:12px;margin:2px 0 0}
+.cardDetails,.placeDetails{margin-top:8px;border-top:1px dashed rgba(32,30,48,.14);padding-top:6px}
+.cardDetails summary,.placeDetails summary{width:max-content;cursor:pointer;font-size:12px;font-weight:800;color:#4f44c3;list-style:none;padding:3px 0}
+.cardDetails summary::-webkit-details-marker,.placeDetails summary::-webkit-details-marker{display:none}
+.cardDetails summary::after,.placeDetails summary::after{content:" ▾";font-size:11px}
+.cardDetails[open] summary::after,.placeDetails[open] summary::after{content:" ▴"}
+.cardDetailsBody,.placeDetailsBody{display:grid;gap:6px;margin-top:6px}
+.cardDetailsBody .activityDescription,.cardDetailsBody .noteText,.cardDetailsBody .warningText{margin:0!important;font-size:12.5px;line-height:1.45}
+.moveControls{display:grid;grid-template-columns:1fr;gap:8px;margin-top:4px}
+.moveControls select{width:100%;min-height:36px;border-radius:10px;border:1px solid rgba(32,30,48,.16);background:#fff;padding:6px 10px;font-size:12px}
+.closedNoticeLine{margin:4px 0 6px!important;font-size:12px;font-weight:800;color:#9b2c2c}
+.placeRatingLine{margin:4px 0;font-size:12px;color:#5a5568}
+.offlinePanel p{margin:6px 0;font-size:13px;line-height:1.45;color:#4b475c}
+.offlineFeedback{padding:8px 10px;border-radius:10px;background:#eef8f1;border:1px solid #b9e2c4;color:#1b6333!important;font-weight:700}
+
+@media(min-width:760px){
+  .moveControls{grid-template-columns:1fr 1fr}
+}
+
+@media(max-width:720px){
+  .activityCard{grid-template-columns:28px 46px minmax(0,1fr)!important;gap:8px!important;padding:10px!important;border-radius:15px!important}
+  .activityCard .dragHandle{width:26px!important;border-radius:9px!important}
+  .activityCard .activityOrdinal{width:20px;height:20px;font-size:10px}
+  .activityCard .activityTime strong{font-size:12px}
+  .activityCard .activityTime span{font-size:10px}
+  .activityCard .activityTitleRow h4{font-size:14px!important;line-height:1.25!important}
+  .activityCard .badgeRow{gap:4px!important;margin-top:6px!important}
+  .activityCard .badgeRow span{padding:3px 7px!important;font-size:10.5px!important}
+  .activityCard .actionRow{gap:5px!important;margin-top:7px!important}
+  .activityCard .chipButton{min-height:30px!important;padding:5px 8px!important;font-size:11.5px!important}
+  .zonePlaceCard{padding:11px 12px!important;border-radius:15px!important}
+  .zonePlaceTitle h4{font-size:15px!important;line-height:1.25!important}
+  .placeMeta span{padding:3px 7px!important;font-size:11px!important}
+  .selectPlaceBig{padding:8px 10px!important;font-size:13px!important;margin-top:8px!important}
+}

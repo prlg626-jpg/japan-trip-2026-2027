@@ -153,7 +153,9 @@ export function ZoneExplorer({
       </div>
 
       <div className="zonePlaceList">
-        {visible.map((place) => (
+        {visible.map((place) => {
+          const isClosedNotice = /^CERRADO/i.test(place.holidayNote ?? "");
+          return (
           <article
             key={place.id}
             className={`zonePlaceCard visual-${visualGroupForZonePlace(place)}`}
@@ -169,11 +171,9 @@ export function ZoneExplorer({
                 <span className="reservationBadge">Reserva</span>
               ) : null}
             </div>
-            <p className="placeDescription">
-              <strong>Qué es:</strong> {place.description}
-            </p>
-            <MealRecommendationCard recommendation={mealRecommendationFor(place, dayId)} />
-            {place.openingHours ? <p><strong>Horario:</strong> {place.openingHours}</p> : null}
+            {isClosedNotice ? (
+              <p className="warningText closedNoticeLine">⚠ {place.holidayNote.split(".")[0]}.</p>
+            ) : null}
             <div className="placeMeta">
               {place.nearestStation ? <span>🚉 {place.nearestStation}</span> : null}
               <span>
@@ -182,11 +182,21 @@ export function ZoneExplorer({
               <span className="placePrice">
                 💰 {priceCOP(place.priceOriginal, place.priceScope, place.priceLabel)}
               </span>
-              {place.ratingContext ? <span>⭐ {place.ratingContext}</span> : null}
             </div>
-            {place.holidayNote ? (
-              <p className="warningText">⚠ {place.holidayNote}</p>
-            ) : null}
+            <details className="placeDetails">
+              <summary>Ver detalles y horario</summary>
+              <div className="placeDetailsBody">
+                <p className="placeDescription">
+                  <strong>Qué es:</strong> {place.description}
+                </p>
+                <MealRecommendationCard recommendation={mealRecommendationFor(place, dayId)} />
+                {place.openingHours ? <p><strong>Horario:</strong> {place.openingHours}</p> : null}
+                {place.ratingContext ? <p className="placeRatingLine">⭐ {place.ratingContext}</p> : null}
+                {place.holidayNote ? (
+                  <p className="warningText">⚠ {place.holidayNote}</p>
+                ) : null}
+              </div>
+            </details>
             <button
               className="selectPlaceBig"
               type="button"
@@ -217,7 +227,8 @@ export function ZoneExplorer({
               </a> : null}
             </div>
           </article>
-        ))}
+          );
+        })}
       </div>
     </section>
   );

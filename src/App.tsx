@@ -36,9 +36,15 @@ import {
   MoreHorizontal,
   Navigation,
   Plus,
+  RefreshCw,
   Route,
   Upload,
 } from "lucide-react";
+import {
+  checkForAppUpdate,
+  formatOfflineTimestamp,
+  saveOfflineCopy,
+} from "./utils/offlineMode";
 import { ActivityEditor } from "./components/ActivityEditor";
 import { HotelEditor } from "./components/HotelEditor";
 import { PurchaseComparison } from "./components/PurchaseComparison";
@@ -251,6 +257,14 @@ function SortableActivityCard({
     transition,
   };
   const mapsUrl = activity.googleMapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(activity.place)}`;
+  const recommendation = mealRecommendationFor(activity);
+  const hasDetails = Boolean(
+    activity.description ||
+    recommendation ||
+    activity.priceLabel ||
+    activity.holidayNote ||
+    (activity.note && activity.note !== activity.description),
+  );
 
   return (
     <article
@@ -270,7 +284,7 @@ function SortableActivityCard({
         <div className="activityTitleRow">
           <div>
             <h4>{activity.title}</h4>
-            <p>{activity.place}</p>
+            <p className="activityPlaceLine">{activity.place}</p>
           </div>
           <button className="iconButton" type="button" onClick={() => onEdit(activity)} aria-label="Editar">
             <Edit3 size={17} />
@@ -283,12 +297,9 @@ function SortableActivityCard({
           {activity.priority ? <span className="warm">prioridad</span> : null}
           {activity.fixed ? <span className="cool">fija</span> : null}
           {estimate > 0 ? <span>{formatCOP(estimate)}</span> : null}
+          {activity.holidayNote ? <span className="warm">⚠ Aviso</span> : null}
+          {recommendation ? <span className="mealBadge">🍽 Sugerencia</span> : null}
         </div>
-        {activity.description ? <p className="activityDescription">{activity.description}</p> : null}
-        <MealRecommendationCard recommendation={mealRecommendationFor(activity)} />
-        {activity.priceLabel ? <p className="priceScopeText">{activity.priceLabel}{activity.priceDynamic ? " · precio dinámico" : ""}</p> : null}
-        {activity.holidayNote ? <p className="warningText">⚠ {activity.holidayNote}</p> : null}
-        {activity.note && activity.note !== activity.description ? <p className="noteText">{activity.note}</p> : null}
         <div className="actionRow">
           <a className="chipButton" href={mapsUrl} target="_blank" rel="noreferrer">
             <MapPin size={15} />
@@ -304,30 +315,39 @@ function SortableActivityCard({
             <Check size={15} />
             Completar
           </button>
-          <button className="chipButton" type="button" onClick={() => onToggle(activity)}>
-            {activity.included ? "Desactivar" : "Activar"}
-          </button>
         </div>
-        <details className="moveMenu">
-          <summary>Mover</summary>
-          <div>
-            <select value={activity.dayId} onChange={(event) => onMove(activity.id, event.target.value)}>
-              {days.map((item) => (
-                <option value={item.id} key={item.id}>
-                  {item.label} · {item.city}
-                </option>
-              ))}
-            </select>
-            <select onChange={(event) => event.target.value && onReorder(activity.id, event.target.value)} value="">
-              <option value="">Orden en {day.label}</option>
-              {dayActivities
-                .filter((item) => item.id !== activity.id)
-                .map((item) => (
-                <option value={item.id} key={item.id}>
-                  Antes de {item.start || item.title}
-                </option>
+        <details className="cardDetails">
+          <summary>{hasDetails ? "Ver detalles y mover" : "Opciones y mover"}</summary>
+          <div className="cardDetailsBody">
+            {activity.description ? <p className="activityDescription">{activity.description}</p> : null}
+            <MealRecommendationCard recommendation={recommendation} />
+            {activity.priceLabel ? <p className="priceScopeText">{activity.priceLabel}{activity.priceDynamic ? " · precio dinámico" : ""}</p> : null}
+            {activity.holidayNote ? <p className="warningText">⚠ {activity.holidayNote}</p> : null}
+            {activity.note && activity.note !== activity.description ? <p className="noteText">{activity.note}</p> : null}
+            <div className="actionRow">
+              <button className="chipButton" type="button" onClick={() => onToggle(activity)}>
+                {activity.included ? "Desactivar" : "Activar"}
+              </button>
+            </div>
+            <div className="moveControls">
+              <select value={activity.dayId} onChange={(event) => onMove(activity.id, event.target.value)}>
+                {days.map((item) => (
+                  <option value={item.id} key={item.id}>
+                    {item.label} · {item.city}
+                  </option>
                 ))}
-            </select>
+              </select>
+              <select onChange={(event) => event.target.value && onReorder(activity.id, event.target.value)} value="">
+                <option value="">Orden en {day.label}</option>
+                {dayActivities
+                  .filter((item) => item.id !== activity.id)
+                  .map((item) => (
+                  <option value={item.id} key={item.id}>
+                    Antes de {item.start || item.title}
+                  </option>
+                  ))}
+              </select>
+            </div>
           </div>
         </details>
       </div>
@@ -378,6 +398,27 @@ function App() {
   const [editingPurchase, setEditingPurchase] = useState<Purchase | null>(null);
   const [editingReservation, setEditingReservation] = useState<Reservation | null>(null);
   const [moreView, setMoreView] = useState<"home" | "documents" | "readiness">("home");
+  const [offlineBusy, setOfflineBusy] = useState(false);
+  const [offlineFeedback, setOfflineFeedback] = useState("");
+  const [updateReady, setUpdateReady] = useState(false);
+
+  async function handleSaveOffline() {
+    setOfflineBusy(true);
+    setOfflineFeedback("Guardando copia offline en este celular…");
+    const result = await saveOfflineCopy();
+    sync.refreshOfflineAccess();
+    setOfflineFeedback(result.message);
+    setOfflineBusy(false);
+  }
+
+  async function handleCheckUpdate() {
+    setOfflineBusy(true);
+    setOfflineFeedback("Buscando actualizaciones…");
+    const result = await checkForAppUpdate();
+    setUpdateReady(result.updateReady);
+    setOfflineFeedback(result.message);
+    setOfflineBusy(false);
+  }
 
   useEffect(() => {
     if (selectedDayId !== "all" && !state.days.some((day) => day.id === selectedDayId)) {
@@ -470,7 +511,18 @@ function App() {
   );
   const todayHotel = getHotelForDay(state, todayDay.id);
 
-  if (sync.configured && !sync.user) {
+  if (sync.configured && !sync.user && !sync.canUseOffline) {
+    if (!sync.authResolved) {
+      return (
+        <main className="authGate">
+          <section>
+            <span>Japan Trip 2026–2027</span>
+            <h1>Abriendo tu viaje…</h1>
+            <p>Verificando tu sesión guardada en este dispositivo.</p>
+          </section>
+        </main>
+      );
+    }
     return (
       <main className="authGate">
         <section>
@@ -478,7 +530,7 @@ function App() {
           <h1>Entra con Google para abrir el viaje.</h1>
           <p>
             El itinerario se sincroniza con Firestore y solo los usuarios autorizados pueden
-            modificarlo.
+            modificarlo. Una vez entres aquí, podrás guardarlo y abrirlo sin internet.
           </p>
           <button className="primaryAction" type="button" onClick={sync.signIn}>
             <LogIn size={17} />
@@ -531,7 +583,7 @@ function App() {
               </button>
             )}
             {sync.configured ? (
-              sync.user ? (
+              sync.user || sync.canUseOffline ? (
                 <button className="ghost" type="button" onClick={sync.signOut}>
                   <LogOut size={16} />
                   Salir
@@ -1044,6 +1096,37 @@ function App() {
                     </div>
                   </section>
                 </div>
+                <section className="panelCard offlinePanel">
+                  <div className="sectionTitle">
+                    <h3>Acceso offline en este celular</h3>
+                    <div className="actionRow">
+                      <button className="primaryAction" type="button" disabled={offlineBusy} onClick={handleSaveOffline}>
+                        <Download size={16} />
+                        {offlineBusy ? "Guardando…" : "Guardar copia offline"}
+                      </button>
+                      <button className="ghost" type="button" disabled={offlineBusy} onClick={handleCheckUpdate}>
+                        <RefreshCw size={16} />
+                        Buscar actualización
+                      </button>
+                      {updateReady ? (
+                        <button className="primaryAction" type="button" onClick={() => window.location.reload()}>
+                          Actualizar ahora
+                        </button>
+                      ) : null}
+                    </div>
+                  </div>
+                  <p>
+                    {sync.isOnline ? "Con internet · sincronizado" : "Sin internet · abriendo tu copia local"} ·{" "}
+                    Última copia offline: <strong>{formatOfflineTimestamp(sync.offlineAccess?.offlineSavedAt)}</strong>
+                  </p>
+                  <p>
+                    Una vez inicias sesión con Google en este iPhone, la app guarda la copia local y no te
+                    vuelve a pedir sesión cuando estés sin señal. Al recuperar internet, se sincroniza y
+                    actualiza sola. Si pulsas <strong>Salir</strong>, se borra el acceso offline para proteger
+                    tu privacidad.
+                  </p>
+                  {offlineFeedback ? <p className="offlineFeedback">{offlineFeedback}</p> : null}
+                </section>
                 <section className="panelCard">
                   <div className="sectionTitle"><h3>Respaldo</h3><div className="actionRow">
                     <button className="primaryAction" type="button" onClick={store.exportBackup}><Download size={16}/>Exportar respaldo</button>

@@ -22,6 +22,12 @@ import {
   CURRENT_RECOVERY_BASELINE,
   RECOVERY_BASELINE_STORAGE_KEY,
 } from "../utils/recoveryBaseline";
+import {
+  clearOfflineAccess,
+  readOfflineAccess,
+  saveOfflineAccess,
+  type OfflineAccessRecord,
+} from "../utils/offlineMode";
 
 export type SyncStatus = "local" | "online" | "offline" | "syncing" | "verified" | "error";
 
@@ -31,6 +37,13 @@ export function useFirebaseSync(
   loadedFromLocal = false,
 ) {
   const [user, setUser] = useState<User | null>(null);
+  const [authResolved, setAuthResolved] = useState(!firebaseConfigured());
+  const [offlineAccess, setOfflineAccess] = useState<OfflineAccessRecord | null>(() =>
+    readOfflineAccess(),
+  );
+  const [isOnline, setIsOnline] = useState(() =>
+    typeof navigator === "undefined" ? true : navigator.onLine,
+  );
   const [status, setStatus] = useState<SyncStatus>(firebaseConfigured() ? "offline" : "local");
   const [message, setMessage] = useState(firebaseConfigured() ? "" : "Firebase no configurado");
   const [verifiedAt, setVerifiedAt] = useState<string | null>(null);
@@ -51,7 +64,23 @@ export function useFirebaseSync(
   useEffect(() => {
     let unsubscribe: (() => void) | undefined;
     let cancelled = false;
-    listenToAuth((authUser) => setUser(authUser)).then((fn) => {
+    listenToAuth((authUser) => {
+      setUser(authUser);
+      setAuthResolved(true);
+      if (authUser) {
+        const previous = readOfflineAccess();
+        const next: OfflineAccessRecord = {
+          uid: authUser.uid,
+          email: authUser.email ?? "",
+          displayName: authUser.displayName ?? "",
+          unlockedAt: previous?.unlockedAt || new Date().toISOString(),
+          offlineEnabled: true,
+          offlineSavedAt: previous?.offlineSavedAt,
+        };
+        saveOfflineAccess(next);
+        setOfflineAccess(next);
+      }
+    }).then((fn) => {
       if (cancelled) fn();
       else unsubscribe = fn;
     });
@@ -61,7 +90,12 @@ export function useFirebaseSync(
   useEffect(() => {
     if (!firebaseConfigured()) return;
     const updateOnline = () => {
-      if (!navigator.onLine) setStatus("offline");
+      const online = typeof navigator === "undefined" ? true : navigator.onLine;
+      setIsOnline(online);
+      if (!online) {
+        setStatus("offline");
+        setMessage("Sin internet · usando copia offline");
+      }
     };
     updateOnline();
     window.addEventListener("online", updateOnline);
@@ -74,6 +108,12 @@ export function useFirebaseSync(
 
   useEffect(() => {
     if (!user || !firebaseConfigured()) return;
+    if (!isOnline) {
+      ready.current = false;
+      setStatus("offline");
+      setMessage("Sin internet · usando copia offline");
+      return;
+    }
 
     let unsubscribe = () => {};
     let cancelled = false;
@@ -163,7 +203,7 @@ export function useFirebaseSync(
       cancelled = true;
       unsubscribe();
     };
-  }, [user, loadedFromLocal, replaceState]);
+  }, [user, isOnline, loadedFromLocal, replaceState]);
 
   useEffect(() => {
     if (!user || !firebaseConfigured() || !ready.current || syncBlocked.current) return;
@@ -219,6 +259,11 @@ export function useFirebaseSync(
   return {
     configured: firebaseConfigured(),
     user,
+    authResolved,
+    offlineAccess,
+    isOnline,
+    canUseOffline: Boolean(offlineAccess?.offlineEnabled),
+    refreshOfflineAccess: () => setOfflineAccess(readOfflineAccess()),
     status,
     message,
     verifiedAt,
@@ -229,6 +274,10 @@ export function useFirebaseSync(
         setMessage(error instanceof Error ? error.message : "No se pudo iniciar sesión con Google.");
       }
     },
-    signOut: signOutGoogle,
+    signOut: async () => {
+      clearOfflineAccess();
+      setOfflineAccess(null);
+      await signOutGoogle();
+    },
   };
 }
