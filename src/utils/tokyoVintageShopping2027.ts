@@ -98,7 +98,7 @@ export const TOKYO_VINTAGE_SHOPS: TokyoVintageShop[] = [
     station: "Ueno / Ueno-hirokoji",
     url: "https://japanluxurybycc.com/",
     hours: "Lun 10:30–15:30 · Mar–Sáb 11:00–19:00 · Dom 11:00–17:30",
-    note: "Showroom en piso 4 de artículos de lujo de segunda mano en Ueno. A ~270 m de Ameyoko y ~320 m de la Iglesia (3 ene). Conviene escribir antes para confirmar atención sin cita.",
+    note: "Showroom en piso 4 de artículos de lujo de segunda mano en Ueno. A ~270 m de Ameyoko (3 ene) y ~320 m de la Iglesia IDMJI (ahora viernes 8 ene 19:00). Conviene escribir antes para confirmar atención sin cita.",
     holiday:
       "Confirmar apertura pos-Año Nuevo y si requieren cita previa antes de subir al showroom (jlcctokyooffice@gmail.com).",
     confirmAppointment: true,
