@@ -98,6 +98,7 @@ import { buildDayRoute } from "./utils/route";
 import { documentSummary } from "./utils/documents";
 import { normalizeActivityV7 } from "./utils/migration";
 import { BAG_RESEARCH } from "./utils/bagShopping2027";
+import { addApprovedPopups, popupPlanPending } from "./utils/approvedPopups2026";
 import "./styles.css";
 
 type Tab = "go" | "today" | "trip" | "map" | "money" | "more";
@@ -754,6 +755,16 @@ function App() {
 
         {tab === "trip" ? (
           <section className="screen tripScreen">
+            {popupPlanPending(state) ? (
+              <div className="zoneWhy">
+                <strong>Pop-ups del viaje · 3 visitas acordadas</strong>
+                <p>29 dic · Apothecary Diaries (Umeda) · 3 ene · BT21 Solamachi · 5 ene · BT21 LINE FRIENDS Shibuya (prioridad máxima).</p>
+                <button className="primaryAction" type="button" disabled={!sync.user || !sync.isOnline || sync.status !== "verified"} onClick={() => store.mutate(addApprovedPopups)}>
+                  <Plus size={16} /> Agregar las 3 visitas al itinerario
+                </button>
+                {sync.status !== "verified" ? <small>Disponible cuando la nube esté verificada.</small> : null}
+              </div>
+            ) : null}
             <div className="dayRail">
               {days.map((day) => (
                 <button
