@@ -291,6 +291,61 @@ function materializeZonePlace(draft: TripState, place: ZonePlace, dayId: string,
   draft.activities.push(activity);
 }
 
+// Explicit one-time request (28 Dec 2026): put Osaka's saved shoe, bag
+// and vintage shops in today's route, without replacing cloud selections.
+// Apply only to the accepted state (after the sync/black-box merge), and
+// remember completion so a later manual deselection is not undone.
+const OSAKA_SHOPPING_DEC28_KEY = "osaka-shopping-dec28-user-selection-v1";
+const OSAKA_SHOPPING_DEC28_IDS = [
+  "fashion-option-parco-osaka",
+  "bag-option-vasic-shinsaibashi",
+  "osaka-vintage-option-komehyo-shinsaibashi",
+  "osaka-vintage-option-okura-shinsaibashi-hermes",
+  "osaka-vintage-option-kindal-minamisenba",
+  "fashion-option-yello-osaka",
+  "fashion-option-rockfish-shinsaibashi",
+  "osaka-vintage-option-okura-osaka-main",
+  "osaka-vintage-option-luca-vintage",
+  "bag-option-hamano-namba",
+  "fashion-option-hanshin",
+  "fashion-option-rockfish-umeda",
+];
+
+export function applyOsakaShoppingDec28Selection(input: TripState): TripState {
+  if (input.notes?.[OSAKA_SHOPPING_DEC28_KEY]) return input;
+  const dayId = "2026-12-28";
+  if (!input.days.some((day) => day.id === dayId)) return input;
+  const draft = structuredClone(input);
+  const day = draft.days.find((item) => item.id === dayId)!;
+  for (const id of OSAKA_SHOPPING_DEC28_IDS) {
+    const place = draft.zonePlaces.find((item) => item.id === id);
+    if (!place || draft.removedItems.some((item) => item.id === id || item.id === `zone-activity-${id}`)) continue;
+    const existing = findMaterializedActivity(draft, place);
+    // Preserve existing active records, order, and user-entered details
+    // when this shop is already on the requested day.
+    if (existing?.included && existing.dayId === dayId) {
+      place.selected = true;
+      place.suggestedDayId = dayId;
+    } else if (!existing || (!existing.fixed && existing.status !== "completada" && existing.status !== "reservada" && existing.status !== "pagada")) {
+      materializeZonePlace(draft, place, dayId, true);
+    }
+    if (place.selected && place.suggestedDayId === dayId && !day.zoneIds?.includes(place.zoneId)) {
+      day.zoneIds = [...(day.zoneIds ?? []), place.zoneId];
+    }
+  }
+  draft.notes = {
+    ...draft.notes,
+    [OSAKA_SHOPPING_DEC28_KEY]: "Selección solicitada por el usuario: tiendas de calzado, bolsos y vintage de Osaka para el 28 dic. Las selecciones existentes y demás reservas se conservan; las visitas son flexibles.",
+  };
+  const cleaned = cleanState(draft);
+  // Migration is not a newer device edit: keep the accepted revision timestamp.
+  cleaned.activityBlackBox = {
+    ...captureActivityBlackBox(cleaned),
+    updatedAt: input.activityBlackBox?.updatedAt ?? "",
+  };
+  return cleaned;
+}
+
 export function useTripStore() {
   const [loadedFromLocal] = useState(() => {
     try {
@@ -316,7 +371,7 @@ export function useTripStore() {
     const blackBox = next.activityBlackBox;
     const restored = restoreActivityBlackBox(enriched, blackBox);
     restored.activityBlackBox = blackBox ?? captureActivityBlackBox(restored);
-    setState(finalizeProtectedState(restored, blackBox));
+    setState(applyOsakaShoppingDec28Selection(finalizeProtectedState(restored, blackBox)));
     setDirtySince(null);
   }, []);
 
