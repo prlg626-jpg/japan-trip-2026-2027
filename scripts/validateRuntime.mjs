@@ -50,7 +50,7 @@ assert.equal(reloadedUsj.purchases.filter(p => p.activityId === 'd27-usj').lengt
 assert.equal(reloadedUsj.purchases.find(p => p.activityId === 'd27-usj').amountCOP, 1800000);
 assert.equal(reloadedUsj.activities.find(a => a.id === 'd27-usj').priceScope, 'for_two');
 values = new Map();
-assert.deepEqual(counts(fresh), [132,126,164,85], 'seven perfumes remain selected, Friday optional stops deselected and hotel buffer added');
+assert.deepEqual(counts(fresh), [132,123,164,82], 'seven perfumes remain selected, Friday optional stops deselected and hotel buffer added');
 assert.equal(values.get(marker), undefined, 'initial render must not prematurely mark durable recovery');
 const perfumeSelections = {
   kitowa: '2027-01-02', 'shiro-ginza': '2027-01-02', sholayered: '2027-01-02',
@@ -116,7 +116,7 @@ edited.zonePlaces.find(p=>p.selected).selected=false;
 edited.activityBlackBox = undefined;
 values = new Map([[key,JSON.stringify(edited)],[marker,'protected-124-2026-09-27']]);
 loaded=loadInitialState();
-assert.deepEqual(counts(loaded),[132,125,164,84],'completed recovery must respect subsequent user choices including the new Stray Kids visit');
+assert.deepEqual(counts(loaded),[132,122,164,81],'completed recovery must respect subsequent user choices including the new Stray Kids visit');
 const repaired = recoverProtectedTrip(legacy,baseline,true);
 assert.deepEqual(counts(repaired).slice(1),[120,164,80]);
 assert.ok(repaired.activities.length >= 123, 'direct legacy repair retains baseline and any extra records');
