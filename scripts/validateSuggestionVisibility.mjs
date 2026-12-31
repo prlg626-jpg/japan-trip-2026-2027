@@ -17,7 +17,18 @@ try {
     export {renderToStaticMarkup} from 'react-dom/server'; export {createElement} from 'react';`,resolveDir:process.cwd()},bundle:true,platform:'node',format:'cjs',jsx:'automatic',loader:{'.css':'empty'},outfile:bundle});
   const m=require(bundle);
   globalThis.localStorage={getItem:()=>null,setItem:()=>{}};
-  const state=m.loadInitialState();
+  const selectedState=m.loadInitialState();
+  // Exercise the old-cloud suggestion catalogue separately from the seven
+  // explicitly selected stores. In the current itinerary they are visits,
+  // not suggestions; the fallback catalogue must not duplicate them.
+  const selectedPerfumeIds = new Set(selectedState.zonePlaces.filter(p=>p.selected && p.id.startsWith('perfume-option-')).map(p=>p.id));
+  assert.equal(selectedPerfumeIds.size, 7);
+  for(const day of ['2027-01-02','2027-01-05','2027-01-08']) {
+    assert.ok(m.candidateZonePlacesForDay(selectedState,day).every(p=>!selectedPerfumeIds.has(p.id)));
+  }
+  const state=structuredClone(selectedState);
+  state.activities=state.activities.filter(a=>!selectedPerfumeIds.has(a.id.replace(/^zone-activity-/,'')));
+  state.zonePlaces=state.zonePlaces.filter(p=>!selectedPerfumeIds.has(p.id));
   const renderDay=(s,dayId)=>{
     const places=m.candidateZonePlacesForDay(s,dayId);
     const zones=s.zones.filter(z=>places.some(p=>p.zoneId===z.id));
@@ -33,7 +44,7 @@ try {
   }
   const oldCloud=structuredClone(state); oldCloud.zonePlaces=oldCloud.zonePlaces.filter(p=>!p.id.startsWith('perfume-option-'));
   assert.ok(renderDay(oldCloud,'2027-01-02').includes('KITOWA'),'catalogue remains visible before cloud migration is persisted');
-  const kitowa=state.zonePlaces.find(p=>p.id==='perfume-option-kitowa');
+  const kitowa=selectedState.zonePlaces.find(p=>p.id==='perfume-option-kitowa');
   oldCloud.activities.push({...state.activities[0],id:`zone-activity-${kitowa.id}`,dayId:'2027-01-02',included:true,title:kitowa.title,zoneId:kitowa.zoneId});
   assert.ok(!m.candidateZonePlacesForDay(oldCloud,'2027-01-08').some(p=>p.id===kitowa.id),'selected activity suppresses read-time catalogue suggestion');
   const moved=structuredClone(state); moved.days.find(d=>d.id==='2027-01-03').zoneIds=['tokyo-shibuya-aoyama'];

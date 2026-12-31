@@ -50,8 +50,34 @@ assert.equal(reloadedUsj.purchases.filter(p => p.activityId === 'd27-usj').lengt
 assert.equal(reloadedUsj.purchases.find(p => p.activityId === 'd27-usj').amountCOP, 1800000);
 assert.equal(reloadedUsj.activities.find(a => a.id === 'd27-usj').priceScope, 'for_two');
 values = new Map();
-assert.deepEqual(counts(fresh), [124,120,162,80], 'preserve confirmed visits, remove cancelled Brother and add only unselected shopping options');
+assert.deepEqual(counts(fresh), [131,127,164,87], 'preserve confirmed visits, remove cancelled Brother and activate exactly seven authorized perfume shops');
 assert.equal(values.get(marker), undefined, 'initial render must not prematurely mark durable recovery');
+const perfumeSelections = {
+  kitowa: '2027-01-02', 'shiro-ginza': '2027-01-02', sholayered: '2027-01-02',
+  'di-ser': '2027-01-05', 'aiam-aoyama': '2027-01-05',
+  satori: '2027-01-08', 'j-scent': '2027-01-08',
+};
+for (const [name, date] of Object.entries(perfumeSelections)) {
+  const id = 'perfume-option-' + name;
+  const activities = fresh.activities.filter(a => a.id === 'zone-activity-' + id);
+  assert.equal(activities.length, 1);
+  assert.equal(activities[0].included, true);
+  assert.equal(activities[0].dayId, date);
+  assert.equal(activities[0].fixed, false);
+  const p = fresh.zonePlaces.find(p => p.id === id);
+  assert.equal(p.selected, true);
+  assert.equal(p.suggestedDayId, date);
+}
+const perfumeEdited = structuredClone(fresh);
+perfumeEdited.activities.find(a => a.id === 'zone-activity-perfume-option-satori').included = false;
+perfumeEdited.zonePlaces.find(p => p.id === 'perfume-option-satori').selected = false;
+perfumeEdited.activityBlackBox = captureActivityBlackBox(perfumeEdited);
+values = new Map([[key, JSON.stringify(perfumeEdited)], [marker, 'protected-124-2026-09-27']]);
+const perfumeReload = loadInitialState();
+assert.equal(perfumeReload.activities.find(a => a.id === 'zone-activity-perfume-option-satori').included, false, 'later user deselection must survive');
+assert.equal(perfumeReload.zonePlaces.find(p => p.id === 'perfume-option-satori').selected, false);
+values = new Map();
+
 const recent = structuredClone(fresh);
 recent.activities[0].note = 'Latest user note';
 recent.purchases.push({...recent.purchases[0],id:'test-new-purchase'});
@@ -68,7 +94,7 @@ legacy.activities = legacy.activities.slice(0,61);
 legacy.zonePlaces.forEach(p=>p.selected=false);
 values = new Map([[key,JSON.stringify(legacy)]]);
 loaded = loadInitialState();
-assert.deepEqual(counts(loaded),[123,120,162,80]);
+assert.deepEqual(counts(loaded),[123,120,164,80]);
 assert.ok(loaded.purchases.some(p=>p.id==='test-new-purchase'),'repair keeps later purchases');
 const edited = structuredClone(fresh);
 edited.activities.find(a=>a.included).included=false;
@@ -76,9 +102,9 @@ edited.zonePlaces.find(p=>p.selected).selected=false;
 edited.activityBlackBox = undefined;
 values = new Map([[key,JSON.stringify(edited)],[marker,'protected-124-2026-09-27']]);
 loaded=loadInitialState();
-assert.deepEqual(counts(loaded),[124,119,162,79],'completed recovery must respect subsequent user choices including the new Stray Kids visit');
+assert.deepEqual(counts(loaded),[131,126,164,86],'completed recovery must respect subsequent user choices including the new Stray Kids visit');
 const repaired = recoverProtectedTrip(legacy,baseline,true);
-assert.deepEqual(counts(repaired),[123,120,162,80]);
+assert.deepEqual(counts(repaired),[123,120,164,80]);
 assert.equal(legacy.activities.length,61,'repair never mutates its source');
 assert.equal(stateSelectionFingerprint(recoverProtectedTrip(repaired,baseline,true)),stateSelectionFingerprint(repaired),'repair is idempotent');
 const custom=structuredClone(recent); custom.activities.push({...custom.activities[0],id:'custom-new',included:true});
