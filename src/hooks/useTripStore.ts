@@ -132,7 +132,7 @@ function finalizeProtectedState(state: TripState, existingBlackBox?: TripState["
       updatedAt: existingBlackBox?.updatedAt ?? state.activityBlackBox?.updatedAt ?? "",
     };
   }
-  return cleaned;
+  return applyJapanesePerfumeSelection2027(cleaned);
 }
 
 export function loadInitialState(): TripState {
@@ -289,6 +289,189 @@ function materializeZonePlace(draft: TripState, place: ZonePlace, dayId: string,
     mealSlot,
   });
   draft.activities.push(activity);
+}
+
+// Explicit user selection on 31 Dec 2026. Three flexible shopping blocks;
+// leave existing reservations, purchase records and subsequent edits intact.
+const JAPANESE_PERFUME_SELECTION_KEY = "japanese-perfume-selection-2026-12-31-v1";
+const JAPANESE_PERFUME_VISITS = [
+  {
+    "key": "kitowa",
+    "day": "2027-01-02",
+    "zone": "tokyo-ginza-central",
+    "title": "KITOWA · Ginza Mitsukoshi",
+    "address": "4-6-16 Ginza, Chuo-ku, Tokyo, Japan · Ginza Mitsukoshi 5F",
+    "station": "Ginza",
+    "hours": "2 ene: 10:00–18:00",
+    "note": "Después del Art Aquarium, en el mismo edificio. Distribuidor, cosmética masculina 5F. Probar Hinoki y Hiba; surtido por confirmar.",
+    "url": "https://www.kitowa.co.jp/pages/shop-list",
+    "holiday": "https://www.mistore.jp/store/ginza/news/news_eigyoujikan.html",
+    "minutes": 30
+  },
+  {
+    "key": "shiro-ginza",
+    "day": "2027-01-02",
+    "zone": "tokyo-ginza-central",
+    "title": "SHIRO · Ginza flagship",
+    "address": "3-3-12 Ginza, Chuo-ku, Tokyo, Japan · 1–2F",
+    "station": "Ginza",
+    "hours": "2 ene: hasta las 18:00",
+    "note": "Después de KITOWA y antes de las 18:00. Probar fragancias amaderadas, té y almizcles limpios en piel.",
+    "url": "https://shiro-shiro.jp/",
+    "holiday": "https://info.shiro-shiro.jp/information/20261204-hello-post-4/",
+    "minutes": 30
+  },
+  {
+    "key": "sholayered",
+    "day": "2027-01-02",
+    "zone": "tokyo-ginza-central",
+    "title": "SHOLAYERED · KITTE Marunouchi",
+    "address": "2-7-2 Marunouchi, Chiyoda-ku, Tokyo, Japan · KITTE 1F",
+    "station": "Tokyo / Marunouchi",
+    "hours": "2 ene: 10:00–19:00",
+    "note": "Última parada del bloque Ginza–Marunouchi. Horario del 2 ene confirmado en el PDF del centro. Probar fragancias por separado y combinadas.",
+    "url": "https://marunouchi.jp-kitte.jp/shop/index.jsp?bf=1&fmt=6&shopid=1024",
+    "holiday": "https://marunouchi.jp-kitte.jp/shop/pdfimage.jsp?id=247",
+    "minutes": 30
+  },
+  {
+    "key": "di-ser",
+    "day": "2027-01-05",
+    "zone": "tokyo-shibuya-aoyama",
+    "title": "DI SER · amritara house Omotesando",
+    "address": "5-12-12 Jingumae, Shibuya-ku, Tokyo, Japan · J-Wing Right 1F",
+    "station": "Meiji-jingumae / Omotesando",
+    "hours": "11:00–19:30",
+    "note": "Después de LIBERTA y de las prioridades BT21/Shibuya, si están programadas. Reabre el 4 ene. Distribuidor; probar Kaze Hikaru y otras fragancias naturales; stock por confirmar.",
+    "url": "https://www.diser-parfum.com/en/index.html",
+    "holiday": "https://www.amritara.com/news-category/20261214-3/",
+    "minutes": 30
+  },
+  {
+    "key": "aiam-aoyama",
+    "day": "2027-01-05",
+    "zone": "tokyo-shibuya-aoyama",
+    "title": "Aíam · Aoyama Kotto-dori",
+    "address": "5-10-1 Minamiaoyama, Minato-ku, Tokyo, Japan · Futaba Building 1F",
+    "station": "Omotesando",
+    "hours": "11:30–20:00",
+    "note": "Después de DI SER, en la misma zona Omotesando/Aoyama. Explorar la colección Chapter; probar Chapter 65 y otros en piel.",
+    "url": "https://aiambeauty.jp/pages/store-list",
+    "holiday": "https://aiambeauty.jp/pages/261216_info_rt",
+    "minutes": 30
+  },
+  {
+    "key": "satori",
+    "day": "2027-01-08",
+    "zone": "tokyo-roppongi-akasaka",
+    "title": "Parfum Satori · Roppongi",
+    "address": "3-6-8 Roppongi, Minato-ku, Tokyo, Japan · OURS 2F",
+    "station": "Roppongi / Roppongi-itchome",
+    "hours": "11:00–17:00; última entrada 16:30",
+    "note": "Prioridad de Pedro. Visitar inmediatamente después de teamLab, antes de las 16:30. Reabre el 5 ene. Probar Hyouge y aromas japoneses de autor. Desvío a Roppongi antes de Ginza.",
+    "url": "https://parfum-satori.com/?mode=f12",
+    "holiday": "https://parfum-satori.com/apps/note/year-end-new-year-2026-2027/",
+    "minutes": 45
+  },
+  {
+    "key": "j-scent",
+    "day": "2027-01-08",
+    "zone": "tokyo-ginza-central",
+    "title": "J-Scent · Ginza Tsutaya Books",
+    "address": "6-10-1 Ginza, Chuo-ku, Tokyo, Japan · GINZA SIX 6F",
+    "station": "Ginza",
+    "hours": "Consultar horario de Tsutaya Books; visita antes de la iglesia",
+    "note": "Tras Satori, antes de la iglesia de las 19:00. GINZA SIX cerrado el 1 y 2 ene; distribuidor, no boutique propia. Probar Roasted Green Tea, Agarwood y Yuzu; disponibilidad por confirmar.",
+    "url": "https://luzfragrance.pro/j-scent/storelist",
+    "holiday": "https://ginza6.tokyo/news/detail/info/224396/",
+    "minutes": 30
+  }
+];
+
+export function applyJapanesePerfumeSelection2027(input: TripState): TripState {
+  if (input.notes?.[JAPANESE_PERFUME_SELECTION_KEY]) return input;
+  if (!JAPANESE_PERFUME_VISITS.every((visit) => input.days.some((day) => day.id === visit.day))) return input;
+  const draft = structuredClone(input);
+  const insertedByDay = new Map<string, string[]>();
+  for (const [index, visit] of JAPANESE_PERFUME_VISITS.entries()) {
+    const id = `perfume-option-${visit.key}`;
+    const oldPlace = draft.zonePlaces.find((item) => item.id === id);
+    const existing = oldPlace ? findMaterializedActivity(draft, oldPlace) :
+      draft.activities.find((item) => item.id === `zone-activity-${id}` || item.id === `jan8-suggestion-${id}`);
+    // A paid, completed or fixed record is authoritative; do not reschedule it.
+    if (existing && (existing.fixed || ["completada", "reservada", "pagada"].includes(existing.status))) continue;
+    const sourceId = `source-perfume-selection-${visit.key}`;
+    const holidayId = `${sourceId}-hours`;
+    const place: ZonePlace = {
+      id, zoneId: visit.zone, title: visit.title, description: visit.note,
+      category: "shopping", subCategory: "Perfumería japonesa", priorityRank: "recommended",
+      lat: null, lon: null, address: visit.address, nearestStation: visit.station,
+      estimatedDurationMinutes: visit.minutes, priceScope: "variable", priceOriginal: null,
+      priceLabel: "Compra opcional · precio según producto", reservationRequired: false,
+      openingHours: visit.hours, holidayNote: visit.note,
+      officialUrl: visit.url,
+      googleMapsUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(visit.title + " " + visit.address)}`,
+      sourceIds: [sourceId, holidayId], ratingContext: "Ubicación y horarios publicados consultados el 31 dic 2026",
+      seasonalFit: "Visita seleccionada por Pedro; flexible y sujeta al stock de la tienda",
+      selected: true, suggestedDayId: visit.day, suggestionDayIds: [visit.day],
+      order: oldPlace?.order ?? 1200 + index,
+    };
+    // The new explicit selection supersedes earlier removal of these exact shops.
+    draft.removedItems = draft.removedItems.filter((item) =>
+      ![id, `zone-activity-${id}`, `jan8-suggestion-${id}`].includes(item.id));
+    if (oldPlace) Object.assign(oldPlace, place);
+    else draft.zonePlaces.push(place);
+    // Preserve the legacy activity identity even if the selected branch changes.
+    if (existing) {
+      Object.assign(existing, { title: place.title, zoneId: place.zoneId,
+        address: place.address, place: place.address, googleMapsUrl: place.googleMapsUrl,
+        lat: null, lon: null, nearestStation: place.nearestStation, openingHours: place.openingHours,
+        holidayNote: place.holidayNote, sourceIds: [...new Set([...existing.sourceIds, ...place.sourceIds])],
+        description: place.description, note: [...new Set([existing.note, visit.note].filter(Boolean))].join("\n"),
+        durationMinutes: existing.durationMinutes ?? visit.minutes });
+    }
+    materializeZonePlace(draft, place, visit.day, true);
+    const activity = findMaterializedActivity(draft, place);
+    if (!activity) continue;
+    const ids = insertedByDay.get(visit.day) ?? [];
+    ids.push(activity.id);
+    insertedByDay.set(visit.day, ids);
+    const day = draft.days.find((item) => item.id === visit.day)!;
+    day.zoneIds = [...new Set([...(day.zoneIds ?? []), visit.zone])];
+    for (const source of [
+      { id: sourceId, url: visit.url, note: "Ubicación / distribuidor oficial." },
+      { id: holidayId, url: visit.holiday, note: "Horario ordinario o especial de Año Nuevo." },
+    ]) {
+      if (!draft.sources.some((item) => item.id === source.id)) draft.sources.push({
+        ...source, type: "official", handle: visit.title, used: [visit.day],
+        associatedActivityIds: [activity.id],
+      });
+    }
+    // Drop cached legs to a changed shop address, not unrelated journeys.
+    draft.routeSegments = draft.routeSegments.filter((segment) => segment.fromId !== activity.id && segment.toId !== activity.id);
+  }
+  for (const [dayId, ids] of insertedByDay) {
+    const ordered = draft.activities.filter((item) => item.dayId === dayId && item.included && !ids.includes(item.id))
+      .sort((a, b) => a.order - b.order);
+    const anchors = dayId === "2027-01-02"
+      ? ["jan8-suggestion-zp-art-aquarium-ginza"]
+      : dayId === "2027-01-05"
+        ? []
+        : ["v7-8-teamlab"];
+    // January 5 block goes after the existing Shibuya priorities and near Omotesando.
+    let after = dayId === "2027-01-05"
+      ? ordered.reduce((last, item, index) => /BT21|omotesando/i.test(item.title) ? index : last, -1)
+      : ordered.findIndex((item) => anchors.includes(item.id));
+    if (after < 0 && dayId === "2027-01-05") after = ordered.findIndex((item) => item.id === "v7-5-perfume");
+    const block = ids.map((id) => draft.activities.find((item) => item.id === id)!);
+    ordered.splice(after < 0 ? ordered.length : after + 1, 0, ...block);
+    ordered.forEach((item, index) => { item.order = index; });
+  }
+  draft.notes = { ...draft.notes, [JAPANESE_PERFUME_SELECTION_KEY]:
+    "Selección solicitada: KITOWA, SHIRO y SHOLAYERED el 2 ene; DI SER y Aíam el 5 ene; Parfum Satori y J-Scent el 8 ene. Sin cambiar las reservas existentes." };
+  const cleaned = cleanState(draft);
+  cleaned.activityBlackBox = { ...captureActivityBlackBox(cleaned), updatedAt: input.activityBlackBox?.updatedAt ?? "" };
+  return cleaned;
 }
 
 // Explicit one-time request (28 Dec 2026): put Osaka's saved shoe, bag
