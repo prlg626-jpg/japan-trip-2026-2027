@@ -50,12 +50,12 @@ assert.equal(reloadedUsj.purchases.filter(p => p.activityId === 'd27-usj').lengt
 assert.equal(reloadedUsj.purchases.find(p => p.activityId === 'd27-usj').amountCOP, 1800000);
 assert.equal(reloadedUsj.activities.find(a => a.id === 'd27-usj').priceScope, 'for_two');
 values = new Map();
-assert.deepEqual(counts(fresh), [131,127,164,87], 'preserve confirmed visits, remove cancelled Brother and activate exactly seven authorized perfume shops');
+assert.deepEqual(counts(fresh), [132,126,164,85], 'seven perfumes remain selected, Friday optional stops deselected and hotel buffer added');
 assert.equal(values.get(marker), undefined, 'initial render must not prematurely mark durable recovery');
 const perfumeSelections = {
   kitowa: '2027-01-02', 'shiro-ginza': '2027-01-02', sholayered: '2027-01-02',
   'di-ser': '2027-01-05', 'aiam-aoyama': '2027-01-05',
-  satori: '2027-01-08', 'j-scent': '2027-01-08',
+  satori: '2027-01-06', 'j-scent': '2027-01-06',
 };
 for (const [name, date] of Object.entries(perfumeSelections)) {
   const id = 'perfume-option-' + name;
@@ -68,6 +68,19 @@ for (const [name, date] of Object.entries(perfumeSelections)) {
   assert.equal(p.selected, true);
   assert.equal(p.suggestedDayId, date);
 }
+const friday = fresh.activities.filter(a => a.included && a.dayId === '2027-01-08').sort((a,b) => a.order-b.order);
+assert.deepEqual(friday.map(a => a.id), ['v7-8-teamlab','jan8-hotel-preparation','d3-church']);
+assert.equal(friday[0].start, '11:00');
+assert.equal(friday[0].end, '13:30');
+assert.equal(friday[1].start, '16:00');
+assert.equal(friday[2].start, '19:00');
+assert.equal(fresh.activities.find(a => a.id === 'zone-activity-zp-odaiba-water').included,false);
+assert.equal(fresh.activities.find(a => a.id === 'zone-activity-zp-divercity').included,false);
+assert.equal(fresh.zonePlaces.find(p => p.id === 'zp-odaiba-water').selected,false);
+assert.equal(fresh.zonePlaces.find(p => p.id === 'zp-divercity').selected,false);
+assert.match(fresh.activities.find(a => a.id === 'zone-activity-perfume-option-j-scent').title, /Hands Shinjuku/);
+assert.ok(fresh.activities.find(a => a.id === 'zone-activity-perfume-option-satori').order < fresh.activities.find(a => a.id === 'zone-activity-perfume-option-j-scent').order);
+
 const perfumeEdited = structuredClone(fresh);
 perfumeEdited.activities.find(a => a.id === 'zone-activity-perfume-option-satori').included = false;
 perfumeEdited.zonePlaces.find(p => p.id === 'perfume-option-satori').selected = false;
@@ -103,7 +116,7 @@ edited.zonePlaces.find(p=>p.selected).selected=false;
 edited.activityBlackBox = undefined;
 values = new Map([[key,JSON.stringify(edited)],[marker,'protected-124-2026-09-27']]);
 loaded=loadInitialState();
-assert.deepEqual(counts(loaded),[131,126,164,86],'completed recovery must respect subsequent user choices including the new Stray Kids visit');
+assert.deepEqual(counts(loaded),[132,125,164,84],'completed recovery must respect subsequent user choices including the new Stray Kids visit');
 const repaired = recoverProtectedTrip(legacy,baseline,true);
 assert.deepEqual(counts(repaired).slice(1),[120,164,80]);
 assert.ok(repaired.activities.length >= 123, 'direct legacy repair retains baseline and any extra records');

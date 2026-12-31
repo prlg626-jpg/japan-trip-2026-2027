@@ -132,7 +132,7 @@ function finalizeProtectedState(state: TripState, existingBlackBox?: TripState["
       updatedAt: existingBlackBox?.updatedAt ?? state.activityBlackBox?.updatedAt ?? "",
     };
   }
-  return applyJapanesePerfumeSelection2027(cleaned);
+  return applyFridayHotelBuffer2027(applyJapanesePerfumeSelection2027(cleaned));
 }
 
 export function loadInitialState(): TripState {
@@ -469,6 +469,109 @@ export function applyJapanesePerfumeSelection2027(input: TripState): TripState {
   }
   draft.notes = { ...draft.notes, [JAPANESE_PERFUME_SELECTION_KEY]:
     "Selección solicitada: KITOWA, SHIRO y SHOLAYERED el 2 ene; DI SER y Aíam el 5 ene; Parfum Satori y J-Scent el 8 ene. Sin cambiar las reservas existentes." };
+  const cleaned = cleanState(draft);
+  cleaned.activityBlackBox = { ...captureActivityBlackBox(cleaned), updatedAt: input.activityBlackBox?.updatedAt ?? "" };
+  return cleaned;
+}
+
+// Explicit follow-up: keep Friday afternoon free and reach the hotel by 16:00.
+const FRIDAY_HOTEL_BUFFER_KEY = "friday-jan8-hotel-before-church-2026-12-31-v1";
+export function applyFridayHotelBuffer2027(input: TripState): TripState {
+  if (input.notes?.[FRIDAY_HOTEL_BUFFER_KEY]) return input;
+  const friday = "2027-01-08", wednesday = "2027-01-06";
+  if (!input.days.some(d => d.id === friday) || !input.days.some(d => d.id === wednesday)) return input;
+  const draft = structuredClone(input);
+  const day = draft.days.find(d => d.id === friday)!;
+  const wed = draft.days.find(d => d.id === wednesday)!;
+  const moved: Activity[] = [];
+  const protectedVisit = (a: Activity) => a.fixed || a.mustKeep || ["reservada", "pagada", "completada"].includes(a.status);
+  for (const key of ["satori", "j-scent"]) {
+    const place = draft.zonePlaces.find(p => p.id === `perfume-option-${key}`);
+    if (!place) continue;
+    const activity = findMaterializedActivity(draft, place);
+    if (!activity || activity.dayId !== friday || protectedVisit(activity)) continue;
+    const old = JAPANESE_PERFUME_VISITS.find(v => v.key === key)!;
+    const newInfo = key === "satori" ? {
+      title: place.title, address: place.address, zoneId: place.zoneId, nearestStation: place.nearestStation,
+      openingHours: "11:00–17:00; última entrada 16:30",
+      note: "Prioridad de Pedro. Visitar el miércoles 6, idealmente a partir de las 11:00 antes de continuar hacia Shinjuku. Reabre el 5 ene. Probar Hyouge; sin reserva.",
+      url: "https://parfum-satori.com/?mode=f12", hoursUrl: "https://parfum-satori.com/apps/note/year-end-new-year-2026-2027/",
+    } : {
+      title: "J-Scent · Hands Shinjuku", address: "5-24-2 Sendagaya, Shibuya-ku, Tokyo, Japan · Times Square 2–8F",
+      zoneId: "tokyo-shinjuku-nakano", nearestStation: "JR Shinjuku · New South Exit",
+      openingHours: "10:00–21:00",
+      note: "Distribuidor oficial J-Scent en Hands Shinjuku. Visitar el miércoles 6 durante las compras de Shinjuku, después de Satori. Consultar piso y existencias; probar Roasted Green Tea, Agarwood y Yuzu.",
+      url: "https://luzfragrance.com/j-scent/storelist", hoursUrl: "https://info.hands.net/en/list/shinjuku/",
+    };
+    const maps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(newInfo.title + " " + newInfo.address)}`;
+    const extraNote = activity.note.split("\n").filter(line => line && line !== old.note && line !== newInfo.note).join("\n");
+    Object.assign(place, { title: newInfo.title, address: newInfo.address, zoneId: newInfo.zoneId,
+      nearestStation: newInfo.nearestStation, openingHours: newInfo.openingHours,
+      description: newInfo.note, holidayNote: newInfo.note, officialUrl: newInfo.url, googleMapsUrl: maps,
+      suggestedDayId: wednesday, suggestionDayIds: [wednesday], lat: null, lon: null });
+    Object.assign(activity, { dayId: wednesday, title: newInfo.title, place: newInfo.address,
+      address: newInfo.address, zoneId: newInfo.zoneId, nearestStation: newInfo.nearestStation,
+      openingHours: newInfo.openingHours, description: newInfo.note, holidayNote: newInfo.note,
+      note: [extraNote, newInfo.note].filter(Boolean).join("\n"), googleMapsUrl: maps, lat: null, lon: null });
+    for (const source of draft.sources) {
+      if (source.id === `source-perfume-selection-${key}`) Object.assign(source, { handle: newInfo.title, url: newInfo.url, used: [wednesday] });
+      if (source.id === `source-perfume-selection-${key}-hours`) Object.assign(source, { handle: newInfo.title, url: newInfo.hoursUrl, used: [wednesday] });
+    }
+    wed.zoneIds = [...new Set([...(wed.zoneIds ?? []), newInfo.zoneId])];
+    if (activity.included) moved.push(activity);
+    draft.routeSegments = draft.routeSegments.filter(segment => segment.fromId !== activity.id && segment.toId !== activity.id);
+  }
+  if (moved.length) {
+    // Prioritize the early-closing Roppongi boutique, then the Shinjuku distributor.
+    const existing = draft.activities.filter(a => a.dayId === wednesday && a.included && !moved.some(m => m.id === a.id)).sort((a,b) => a.order - b.order);
+    const morning = existing.filter(a => protectedVisit(a) && a.start && a.start < "11:00");
+    const other = existing.filter(a => !morning.includes(a));
+    [...morning, ...moved, ...other].forEach((a,index) => { a.order = index; });
+  }
+
+  const fridayKeep = new Set(["v7-8-teamlab", "d3-church", "jan8-hotel-preparation"]);
+  // Do not delete optional visits; remove them from this day's active schedule.
+  // Never cancel a reservation, paid visit, or fixed/essential activity.
+  for (const a of draft.activities) {
+    if (a.dayId !== friday || !a.included || fridayKeep.has(a.id) || protectedVisit(a) ||
+        ["hotel", "transport", "flight", "rest"].includes(a.category)) continue;
+    a.included = false;
+    for (const p of draft.zonePlaces) {
+      if (p.selected && p.suggestedDayId === friday && findMaterializedActivity(draft, p)?.id === a.id) p.selected = false;
+    }
+    draft.routeSegments = draft.routeSegments.filter(segment => segment.fromId !== a.id && segment.toId !== a.id);
+  }
+  const hotel = draft.hotels.find(h => h.id === day.hotelId);
+  const hotelName = hotel?.name ?? "Tokyu Stay Shimbashi";
+  const address = hotel?.address ?? "4-23-1 Shimbashi, Minato-ku, Tokyo 105-0004, Japan";
+  const hotelId = "jan8-hotel-preparation";
+  if (!draft.activities.some(a => a.id === hotelId)) {
+    draft.activities.push(normalizeActivityV7({
+      id: hotelId, dayId: friday, title: "Regreso al hotel · arreglarse para la iglesia",
+      order: 0, start: "16:00", end: "18:00", durationMinutes: 120,
+      place: hotelName, address, lat: hotel?.lat ?? null, lon: hotel?.lon ?? null,
+      googleMapsUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(hotelName + " " + address)}`,
+      category: "rest", kind: "rest", displayMode: "timed", status: "idea",
+      priority: true, priorityRank: "essential", fixed: true, flexible: false, mustKeep: true, included: true,
+      description: "Estar en el hotel a las 16:00 para descansar y arreglarse. Salir con margen hacia la iglesia de las 19:00.",
+      note: "Objetivo de llegada al hotel: 16:00. El fin de las 18:00 es orientativo; ajustar la salida según el transporte.",
+      priceScope: "free", routeStrategy: "ordered",
+    }));
+  }
+  const activeFriday = draft.activities.filter(a => a.dayId === friday && a.included && a.id !== hotelId).sort((a,b) => a.order - b.order);
+  const churchIndex = activeFriday.findIndex(a => a.id === "d3-church");
+  const hotelActivity = draft.activities.find(a => a.id === hotelId)!;
+  if (hotelActivity.included) activeFriday.splice(churchIndex < 0 ? activeFriday.length : churchIndex, 0, hotelActivity);
+  activeFriday.forEach((a,index) => { a.order = index; });
+  day.title = "teamLab → Hotel 16:00 → Iglesia 19:00";
+  day.pace = "Mañana + tarde libre para arreglarse";
+  day.summary = "teamLab por la mañana. Almuerzo y regreso directo al hotel antes de las 16:00. Sin compras ni paseos adicionales programados. Iglesia IDMJI a las 19:00.";
+  day.why = "Dejar margen para descansar y arreglarse antes de la iglesia. Las visitas flexibles de la tarde se conservan sin seleccionar.";
+  day.routeNote = "Hotel → teamLab Planets → almuerzo libre → hotel (16:00 a más tardar) → Iglesia IDMJI Yushima (19:00). Verificar transporte antes de salir.";
+  if (day.dayRoute) day.dayRoute.text = day.routeNote;
+  day.zoneIds = (day.zoneIds ?? []).filter(id => id !== "tokyo-roppongi-akasaka" && id !== "tokyo-ginza-central");
+  draft.notes = { ...draft.notes, [FRIDAY_HOTEL_BUFFER_KEY]:
+    "Viernes 8 protegido para teamLab, hotel a las 16:00 e iglesia a las 19:00. Satori y J-Scent pasan al miércoles 6. No modificar otras reservas ni reactivar las visitas descartadas." };
   const cleaned = cleanState(draft);
   cleaned.activityBlackBox = { ...captureActivityBlackBox(cleaned), updatedAt: input.activityBlackBox?.updatedAt ?? "" };
   return cleaned;
