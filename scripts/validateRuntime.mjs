@@ -107,7 +107,7 @@ legacy.activities = legacy.activities.slice(0,61);
 legacy.zonePlaces.forEach(p=>p.selected=false);
 values = new Map([[key,JSON.stringify(legacy)]]);
 loaded = loadInitialState();
-assert.deepEqual(counts(loaded).slice(1),[120,164,80]);
+assert.deepEqual(counts(loaded).slice(1),[120,176,80]);
 assert.ok(loaded.activities.length >= 123, 'legacy repair retains baseline and any extra records');
 assert.ok(loaded.purchases.some(p=>p.id==='test-new-purchase'),'repair keeps later purchases');
 const edited = structuredClone(fresh);
@@ -118,7 +118,7 @@ values = new Map([[key,JSON.stringify(edited)],[marker,'protected-124-2026-09-27
 loaded=loadInitialState();
 assert.deepEqual(counts(loaded),[132,122,176,81],'completed recovery must respect subsequent user choices including the new Stray Kids visit');
 const repaired = recoverProtectedTrip(legacy,baseline,true);
-assert.deepEqual(counts(repaired).slice(1),[120,164,80]);
+assert.deepEqual(counts(repaired).slice(1),[120,176,80]);
 assert.ok(repaired.activities.length >= 123, 'direct legacy repair retains baseline and any extra records');
 assert.equal(legacy.activities.length,61,'repair never mutates its source');
 assert.equal(stateSelectionFingerprint(recoverProtectedTrip(repaired,baseline,true)),stateSelectionFingerprint(repaired),'repair is idempotent');
