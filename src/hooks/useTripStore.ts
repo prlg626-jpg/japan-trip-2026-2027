@@ -78,6 +78,39 @@ function withRuntimeEnrichment(state: TripState): TripState {
   );
 }
 
+// Correcciones cotejadas con comprobantes de Klook y los operadores, 2 ene 2027.
+function applyVerifiedJanuaryBookings(input: TripState): TripState {
+  const state = structuredClone(input);
+  const hotel = state.hotels.find(h => h.id === "hotel-tokyo");
+  if (hotel) Object.assign(hotel, {
+    name: "Hotel Monte Hermana Tokyo", address: "3-3-15 Nihonbashi, Chuo-ku, Tokyo 103-0027, Japan",
+    lat: null, lon: null, checkIn: "2027-01-02", checkOut: "2027-01-09",
+    nights: 7, plannedNights: 7, quotedNights: 7, status: "Confirmado y pagado",
+    reservation: "TKE363286", paid: true, roomType: "2 camas individuales, no fumadores",
+    mealPlan: "Sin desayuno", link: "https://www.monte-hermana.jp/en/tokyo/",
+    klookUrl: "", notes: "Klook confirmó 2–9 enero, check-in desde las 15:00, salida antes de las 11:00. No reembolsable. Tokyu Stay fue cancelado. Total pagado US$1.305,44.",
+    price: { amount: 1305.44, currency: "USD", amountCOP: 0 }, quoteWarning: "COP pendiente de verificar", quoteCoverage: "full",
+  });
+  const oldHotelPurchase = state.purchases.find(p => p.id === "purchase-hotel-tokyo-tokyustay");
+  if (oldHotelPurchase) Object.assign(oldHotelPurchase, { status: "Cancelado", notes: "Tokyu Stay cancelado según correo de Klook del 1 de enero. La reserva vigente es Hotel Monte Hermana Tokyo, 2–9 de enero." });
+  const kintsugi = state.activities.find(a => a.id === "v7-3-kintsugi");
+  if (kintsugi) Object.assign(kintsugi, { dayId: "2027-01-06", start: "10:00", end: "", title: "Kintsugi · taller Asakusa", place: "Asakusa TOSEI Building, piso 10", status: "pagada", fixed: true, included: true, googleMapsUrl: "https://maps.app.goo.gl/y6vRSsuHmwp3ifaB6", note: "Confirmado por Klook y el operador para dos personas. Llegar 09:55. Reserva XPJ251840. La hora de finalización no está confirmada." });
+  const jeans = state.activities.find(a => a.id === "d7-jeans");
+  if (jeans) Object.assign(jeans, { dayId: "2027-01-07", start: "11:00", end: "", title: "Personalización de jeans · DARUMA JEANS", place: "DARUMA JEANS", status: "pagada", fixed: true, included: true, googleMapsUrl: "https://maps.app.goo.gl/2GUC5aHLVoCpwstZ6", note: "Reserva Klook YEJ967561. Llegar 10:55. Más de 10 minutos de retraso impide participar. Sin bordado, recogida desde las 18:30; con bordado, dos días después desde las 18:30. Confirmar entrega y envío en el taller." });
+  const teamlab = state.activities.find(a => a.id === "v7-8-teamlab");
+  if (teamlab) Object.assign(teamlab, { status: "pagada", bookingLabel: "Premium Pass · entrada entre 08:00 y 21:00", note: "Reserva para el 8 de enero: Premium Pass para dos; entrada en cualquier momento entre 08:00 y 21:00. Las 11:00 son hora propuesta, no cita obligatoria. Volver al hotel a las 16:00." });
+  const church = state.activities.find(a => a.id === "d3-church");
+  if (church) Object.assign(church, { dayId: "2027-01-08", start: "19:00", end: "20:30", included: true, note: "Cambio indicado por Pedro: no asistir el 3 de enero; visita el viernes 8 a las 19:00. Fin orientativo. Estar en el hotel a las 16:00 para arreglarse." });
+  const prep = state.activities.find(a => a.id === "jan8-hotel-preparation");
+  if (prep) Object.assign(prep, { place: "Hotel Monte Hermana Tokyo", address: "3-3-15 Nihonbashi, Chuo-ku, Tokyo 103-0027, Japan", lat: null, lon: null, googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=Hotel+Monte+Hermana+Tokyo" });
+  const jeansReservation = state.reservations.find(r => r.activityId === "d7-jeans");
+  if (jeansReservation) Object.assign(jeansReservation, { name: "DARUMA JEANS · personalización", travelDate: "2027-01-07", currentStatus: "PAGADO", provider: "Klook · Traveling Tokyo", reminderNotes: "11:00, llegar 10:55. Reserva YEJ967561; entrega según tipo de personalización." });
+  const kintsugiReservation = state.reservations.find(r => r.activityId === "v7-3-kintsugi");
+  if (kintsugiReservation) Object.assign(kintsugiReservation, { travelDate: "2027-01-06", currentStatus: "PAGADO", reminderNotes: "10:00, llegar 09:55. Asakusa TOSEI Building 10F. Klook XPJ251840." });
+  state.notes["revision-reservas-2027-01-02"] = "Correos cotejados: DisneySea 4 ene (2 entradas, hora no especificada); Kintsugi 6 ene 10:00; DARUMA JEANS 7 ene 11:00; teamLab 8 ene Premium Pass 08:00–21:00; Brother 8 ene cancelado; hotel Monte Hermana 2–9 ene; iglesia 8 ene 19:00 por instrucción de Pedro. Klook no se consultó directamente. Pendientes de verificar: almohada, hora confirmada del spa y vuelo ZIPAIR en bono.";
+  return state;
+}
+
 function finalizeProtectedState(state: TripState, existingBlackBox?: TripState["activityBlackBox"] | null) {
   const balanceMigration = applyAuthorizedItineraryBalanceV1(state);
   const dinnerCleanup = removePlaceholderNyeDinnerV1(balanceMigration.state);
@@ -132,7 +165,7 @@ function finalizeProtectedState(state: TripState, existingBlackBox?: TripState["
       updatedAt: existingBlackBox?.updatedAt ?? state.activityBlackBox?.updatedAt ?? "",
     };
   }
-  return applyFridayHotelBuffer2027(applyJapanesePerfumeSelection2027(cleaned));
+  return applyVerifiedJanuaryBookings(applyFridayHotelBuffer2027(applyJapanesePerfumeSelection2027(cleaned)));
 }
 
 export function loadInitialState(): TripState {
