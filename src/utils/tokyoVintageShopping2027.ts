@@ -1,6 +1,7 @@
 import type { TripState, ZonePlace } from "../types";
 
 export const TOKYO_VINTAGE_KEY = "optional-tokyo-vintage-2026-12-19-v1";
+const TOKYO_VINTAGE_JAN5_KEY = "optional-tokyo-vintage-2027-01-02-v2";
 
 type TokyoVintageShop = {
   id: string;
@@ -8,8 +9,8 @@ type TokyoVintageShop = {
   zoneId: string;
   days: string[];
   address: string;
-  lat: number;
-  lon: number;
+  lat: number | null;
+  lon: number | null;
   station: string;
   url: string;
   hours: string;
@@ -103,6 +104,19 @@ export const TOKYO_VINTAGE_SHOPS: TokyoVintageShop[] = [
       "Confirmar apertura pos-Año Nuevo y si requieren cita previa antes de subir al showroom (jlcctokyooffice@gmail.com).",
     confirmAppointment: true,
   },
+  // 12 boutiques de bolsos adicionales para el 5 de enero; direcciones oficiales consultadas 2 ene 2027.
+  {"id":"amore-aoyama","title":"AMORE Vintage Aoyama","zoneId":"tokyo-shibuya-aoyama","days":["2027-01-05"],"address":"5-1-6 Jingumae, Shibuya, Tokyo 150-0001, Japón · 2F","lat":null,"lon":null,"station":"Omotesando","url":"https://amorevintagejapan.com/pages/store-locations","hours":"10:00–20:00","note":"Hermès, Louis Vuitton, Dior, CELINE y Fendi; bolsos y accesorios.","holiday":"Horario habitual publicado; confirmar posibles cambios de Año Nuevo y existencias antes de ir."},
+  {"id":"brandoff-omotesando-luxe","title":"Brand Off Omotesando Luxe Vintage","zoneId":"tokyo-shibuya-aoyama","days":["2027-01-05"],"address":"5-1-9 Jingumae, Shibuya, Tokyo 150-0001, Japón · LOHAS Village 1F","lat":null,"lon":null,"station":"Omotesando A1","url":"https://www.brandoff.co.jp/shop_list/shop.php?shop=026_omotesando_luxe_vintage","hours":"11:00–20:00","note":"Inaugurada el 19 dic 2026; Chanel, Hermès Birkin y Kelly, piezas con pátina vintage.","holiday":"Calendario oficial: 5 ene 2027 horario normal; sujeto a cambios."},
+  {"id":"amore-omotesando","title":"AMORE Vintage Omotesando","zoneId":"tokyo-shibuya-aoyama","days":["2027-01-05"],"address":"5-1-15 Jingumae, Shibuya, Tokyo 150-0001, Japón · 1F–2F","lat":null,"lon":null,"station":"Omotesando A1","url":"https://amorevintagejapan.com/pages/store-locations","hours":"10:00–21:00","note":"Especializada en Chanel, bolsos, joyería y accesorios.","holiday":"Horario habitual publicado; confirmar posibles cambios de Año Nuevo y existencias antes de ir."},
+  {"id":"komehyo-vintage-tokyo","title":"KOMEHYO Vintage Tokyo","zoneId":"tokyo-shibuya-aoyama","days":["2027-01-05"],"address":"5-1-16 Jingumae, Shibuya, Tokyo 150-0001, Japón · B1F–1F","lat":null,"lon":null,"station":"Omotesando A1","url":"https://komehyo.jp/kaitori/shop/komehyo_vintage_tokyo","hours":"11:00–20:00","note":"Bolsos de varias marcas y tax-free; útil para comparar condición y precio.","holiday":"La web indica cierre el 1 ene; no publica excepción para el 5 ene. Sujeto a cambios."},
+  {"id":"qoo-omotesando","title":"Vintage QOO Tokyo · Omotesando","zoneId":"tokyo-shibuya-aoyama","days":["2027-01-05"],"address":"5-2-6 Jingumae, Shibuya, Tokyo 150-0001, Japón · Colonnade Jingumae B1F–2F","lat":null,"lon":null,"station":"Omotesando A1","url":"https://qoo-online.com/pages/qoo-omotesando-1f2f","hours":"11:30–20:00","note":"Chanel en B1F; Louis Vuitton y Dior en 1F; Hermès en 2F. Tax-free.","holiday":"Horario habitual; la web excluye festivos de Año Nuevo, confirmar el 5 ene."},
+  {"id":"brandcollect-omotesando","title":"Brand Collect Vintage Omotesando","zoneId":"tokyo-shibuya-aoyama","days":["2027-01-05"],"address":"4-3-21 Jingumae, Shibuya, Tokyo 150-0001, Japón · Nodera Bldg 1F","lat":null,"lon":null,"station":"Omotesando A2","url":"https://brandcollect.com/shop/707/","hours":"11:00–19:00","note":"Bolsos vintage y de segunda mano, incluyendo Loewe, Chanel y Hermès.","holiday":"Horario habitual publicado; confirmar posibles cambios de Año Nuevo y existencias antes de ir."},
+  {"id":"casanova-hanare","title":"Casanova Vintage Hanare","zoneId":"tokyo-shibuya-aoyama","days":["2027-01-05"],"address":"5-11-6 Jingumae, Shibuya, Tokyo 150-0001, Japón · 1F","lat":null,"lon":null,"station":"Meiji-jingumae","url":"https://casanova-vintage.com/en/pages/casanova-vintage-hanare","hours":"12:00–20:00","note":"Piezas de archivo de Chanel, Louis Vuitton y Dior; selección exclusiva.","holiday":"Horario habitual publicado; confirmar posibles cambios de Año Nuevo y existencias antes de ir."},
+  {"id":"casanova-flagship","title":"Casanova Vintage · Flagship","zoneId":"tokyo-shibuya-aoyama","days":["2027-01-05"],"address":"5-12-10 Jingumae, Shibuya, Tokyo 150-0001, Japón · 1F","lat":null,"lon":null,"station":"Meiji-jingumae","url":"https://casanova-vintage.com/pages/casanova-vintage","hours":"12:00–20:00","note":"Bolsos y joyería de Chanel, Hermès, Louis Vuitton y Dior. Dirección oficial 5-12-10.","holiday":"Cierres irregulares; confirmar apertura del 5 ene."},
+  {"id":"salamanca-harajuku","title":"Salamanca Vintage · Harajuku Omotesando","zoneId":"tokyo-shibuya-aoyama","days":["2027-01-05"],"address":"6-7-10 Jingumae, Shibuya, Tokyo 150-0001, Japón · Nest Harajuku VII 201","lat":null,"lon":null,"station":"Meiji-jingumae","url":"https://salamancavintage.com/en/pages/harajuku-omotesando","hours":"11:00–20:00","note":"Bolsos de distintas marcas de lujo; tax-free.","holiday":"La web publica apertura todos los días; sujeto a modificaciones."},
+  {"id":"paradise-vintage-tokyo","title":"Paradise Vintage Tokyo","zoneId":"tokyo-shibuya-aoyama","days":["2027-01-05"],"address":"6-7-15 Jingumae, Shibuya, Tokyo 150-0001, Japón","lat":null,"lon":null,"station":"Meiji-jingumae","url":"https://paradisevintagetokyo.com/en/pages/locations","hours":"12:00–20:00","note":"Bolsos vintage de lujo, incluidos diseños de Dior y Gucci.","holiday":"Horario habitual publicado; confirmar posibles cambios de Año Nuevo y existencias antes de ir."},
+  {"id":"paradise-vintage-plus","title":"Paradise Vintage Plus","zoneId":"tokyo-shibuya-aoyama","days":["2027-01-05"],"address":"6-6-2 Jingumae, Shibuya, Tokyo 150-0001, Japón · 2F","lat":null,"lon":null,"station":"Meiji-jingumae","url":"https://paradisevintagetokyo.com/en/pages/locations","hours":"12:00–20:00","note":"Segunda tienda para comparar bolsos Dior y Louis Vuitton.","holiday":"Horario habitual publicado; confirmar posibles cambios de Año Nuevo y existencias antes de ir."},
+  {"id":"nuir-harajuku","title":"NUIR Vintage Harajuku","zoneId":"tokyo-shibuya-aoyama","days":["2027-01-05"],"address":"1-8-8 Jingumae, Shibuya, Tokyo 150-0001, Japón · COXY188 1F","lat":null,"lon":null,"station":"Meiji-jingumae / Harajuku","url":"https://www.penguintrade.co.jp/en/stores/harajuku/","hours":"11:00–21:00","note":"Gran selección de bolsos Chanel, Louis Vuitton, Gucci, Dior y Hermès; tax-free.","holiday":"Publica apertura diaria y horario normal de Año Nuevo; sujeto a modificaciones."},
 ];
 
 export function tokyoVintageHolidayNoteForDay(place: ZonePlace, dayId: string): string {
@@ -170,7 +184,7 @@ export function tokyoVintageSuggestionPlaces(): ZonePlace[] {
     priceLabel: "Compra opcional · precio según pieza · sin gasto registrado",
     reservationRequired: Boolean(shop.confirmAppointment),
     openingHours: shop.hours,
-    holidayNote: `${shop.holiday} Verificado 19 dic 2026.`,
+    holidayNote: `${shop.holiday} Verificado ${shop.days.length === 1 && shop.days[0] === "2027-01-05" ? "2 ene 2027" : "19 dic 2026"}.`,
     officialUrl: shop.url,
     googleMapsUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${shop.title} ${shop.address}`)}`,
     sourceIds: [`source-tokyo-vintage-${shop.id}`],
@@ -186,7 +200,7 @@ export function tokyoVintageSuggestionPlaces(): ZonePlace[] {
 
 /** Catalogue only: never select activities, change bookings, or create a purchase. */
 export function applyTokyoVintageShopping2027(input: TripState): TripState {
-  if (input.notes?.[TOKYO_VINTAGE_KEY]) return input;
+  if (input.notes?.[TOKYO_VINTAGE_JAN5_KEY]) return input;
   const state = structuredClone(input);
   for (const place of tokyoVintageSuggestionPlaces()) {
     if (
@@ -205,7 +219,7 @@ export function applyTokyoVintageShopping2027(input: TripState): TripState {
         type: "official",
         handle: shop.title,
         url: shop.url,
-        note: `Dirección y coordenadas aportadas por el usuario; horario habitual verificado 19 dic 2026. ${shop.note}`,
+        note: shop.lat === null ? `Dirección y horario habitual consultados en fuente oficial 2 ene 2027. ${shop.note}` : `Dirección y coordenadas aportadas por el usuario; horario habitual verificado 19 dic 2026. ${shop.note}`,
         used: shop.days,
         associatedActivityIds: [],
       });
@@ -213,8 +227,9 @@ export function applyTokyoVintageShopping2027(input: TripState): TripState {
   }
   state.notes = {
     ...state.notes,
+    [TOKYO_VINTAGE_JAN5_KEY]: "Doce nuevas boutiques de bolsos vintage en Harajuku y Omotesando para el 5 ene, opcionales y sin compras ni cambios de reservas. Las direcciones llevan enlace directo a Google Maps.",
     [TOKYO_VINTAGE_KEY]:
-      "Cinco tiendas opcionales de segunda mano/lujo en Tokio (Ginza, Shibuya, Koenji, Ueno). Ninguna seleccionada ni comprada. Confirmar horarios de Año Nuevo y cita previa para el showroom de Ueno.",
+      state.notes?.[TOKYO_VINTAGE_KEY] ?? "Cinco tiendas opcionales de segunda mano/lujo en Tokio (Ginza, Shibuya, Koenji, Ueno). Ninguna seleccionada ni comprada. Confirmar horarios de Año Nuevo y cita previa para el showroom de Ueno.",
   };
   return state;
 }
